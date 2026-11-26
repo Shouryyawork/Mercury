@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net10.0-windows10.0.19041": {
+      "Markdig": {
+        "type": "Transitive",
+        "resolved": "1.6.0",
+        "contentHash": "rJEpDfPM8wrfXUgkNejjg2bJN9bciy44uVyRwKUI+92CnSmbaLeJTLPYcCdvgM4RFsKrhs8d2H2hO78yZpMl3g=="
+      },
+      "NAudio.Core": {
+        "type": "Transitive",
+        "resolved": "2.3.0",
+        "contentHash": "jMd7r6dB6tAtXhOYL58ntPqwERNm1/Rhw5MKOIYvsnXzuX+PTGsa2VMam6n0npZYSwlSidKa4GAm4bFcXFUlcg=="
+      },
+      "NAudio.Wasapi": {
+        "type": "Transitive",
+        "resolved": "2.3.0",
+        "contentHash": "y5K2BxrLnvohgu5znzg5wRsai3YcuNXfrpo68i7PmCQqpK5MC/R24e5aO3OyN/XhfRr12e0QYV0OnUWEHi5SzA==",
+        "dependencies": {
+          "NAudio.Core": "2.3.0"
+        }
+      },
+      "Titanium": {
+        "type": "Project",
+        "dependencies": {
+          "Markdig": "[1.6.0, )",
+          "NAudio.Wasapi": "[2.3.0, )",
+          "Titanium.Core": "[1.0.0, )",
+          "Titanium.Intelligence": "[1.0.0, )",
+          "Titanium.Search": "[3.1.0, )"
+        }
+      },
+      "titanium.core": {
+        "type": "Project"
+      },
+      "titanium.intelligence": {
+        "type": "Project"
+      },
+      "titanium.search": {
+        "type": "Project",
+        "dependencies": {
+          "Markdig": "[1.6.0, )",
+          "NAudio.Wasapi": "[2.3.0, )",
+          "Titanium.Core": "[1.0.0, )",
+          "Titanium.Intelligence": "[1.0.0, )"
+        }
+      }
+    }
+  }
+}

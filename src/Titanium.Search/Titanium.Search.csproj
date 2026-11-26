@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <StartupObject>Foldwell.Search.SearchEntryPoint</StartupObject>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationManifest>../Foldwell/app.manifest</ApplicationManifest>
+    <ApplicationIcon>../Foldwell/Assets/Mercury.ico</ApplicationIcon>
+    <Version>3.1.0</Version>
+    <FileVersion>3.1.0.11</FileVersion>
+    <InformationalVersion>3.1.0.11</InformationalVersion>
+    <Product>Mercury</Product>
+    <Description>Local desktop search and commands</Description>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <Page Remove="SearchApp.xaml" />
+    <ApplicationDefinition Include="SearchApp.xaml" />
+    <Resource Include="Search/GlassLens.ps" />
+    <PackageReference Include="NAudio.Wasapi" Version="2.3.0" />
+    <PackageReference Include="Markdig" Version="1.6.0" />
+    <ProjectReference Include="../Titanium.Core/Titanium.Core.csproj" />
+    <ProjectReference Include="../Titanium.Intelligence/Titanium.Intelligence.csproj" />
+    <Compile Include="../Foldwell/Views/AskTitaniumWindow.cs" Link="Search/AskTitaniumWindow.cs" />
+    <Compile Include="../Foldwell/Views/AskTitaniumWindow.Chrome.cs" Link="Search/AskTitaniumWindow.Chrome.cs" />
+    <Compile Include="../Foldwell/Views/AskTitaniumWindow.Visual.cs" Link="Search/AskTitaniumWindow.Visual.cs" />
+    <Compile Include="../Foldwell/Views/WindowsSystem.cs" Link="Search/WindowsSystem.cs" />
+    <Compile Include="../Foldwell/Views/SystemControlsWindow.cs" Link="Search/SystemControlsWindow.cs" />
+    <Compile Include="../Foldwell/Views/GmailWindow.cs" Link="Search/GmailWindow.cs" />
+    <Compile Include="../Foldwell/Views/ScreenGuidanceWindow.cs" Link="Search/ScreenGuidanceWindow.cs" />
+    <Compile Include="../Foldwell/Views/ScreenTarget.cs" Link="Search/ScreenTarget.cs" />
+    <InternalsVisibleTo Include="Foldwell.Checks" />
+    <InternalsVisibleTo Include="Titanium" />
+    <Content Include="../Foldwell.Layout/target/release/titanium_launcher.exe" Link="Titanium.Launcher.exe"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="BuildStandbyListener" BeforeTargets="PrepareForBuild" Condition="'$(DesignTimeBuild)' != 'true'"
+          Inputs="../Foldwell.Layout/Cargo.toml;../Foldwell.Layout/Cargo.lock;../Foldwell.Layout/src/bin/titanium_launcher.rs"
+          Outputs="../Foldwell.Layout/target/release/titanium_launcher.exe">
+    <Exec Command="cargo build --release --bin titanium_launcher --locked --offline --manifest-path &quot;$(MSBuildProjectDirectory)/../Foldwell.Layout/Cargo.toml&quot;"
+          EnvironmentVariables="CARGO_TARGET_DIR=$(MSBuildProjectDirectory)/../Foldwell.Layout/target"/>
+  </Target>
+</Project>

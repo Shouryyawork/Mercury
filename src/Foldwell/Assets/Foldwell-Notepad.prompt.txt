@@ -1,0 +1,4 @@
+Source: user-supplied Foldwell notepad image
+Method: built-in imagegen edit with transparent background
+
+Use case: background-extraction. Asset type: Windows app icon for Foldwell. Image 1 is the edit target. Isolate only the existing dark graphite spiral notepad on a genuinely transparent PNG. Keep the notepad's exact front-facing silhouette, four dark binder loops, bevel and highlights, horizontal ruled lines, and its silver connected-node diagram with the same layout. Keep the inner notepad surface opaque. Remove the entire surrounding textured backdrop, outside cast shadow, and small detached sparkle in the lower right. The space between and outside the top loops must have actual alpha wherever it is outside the notepad. Center the unchanged complete notepad with a small even transparent margin on a square canvas. Preserve the fine lines, tones, and edges. Add no lettering, new objects, external border, background plate, glow, or texture outside the object.

@@ -1,0 +1,604 @@
+<Window x:Class="Foldwell.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="clr-namespace:Foldwell.Views"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        Title="Mercury Desktop" Icon="Assets/Mercury.ico" Width="1240" Height="820" MinWidth="380" MinHeight="360"
+        ResizeMode="CanResize" UseLayoutRounding="True" SnapsToDevicePixels="True"
+        FontFamily="{DynamicResource InterfaceFont}" FontSize="13" Foreground="{DynamicResource Ink}" Background="{DynamicResource Paper}">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="VisibleIf"/>
+    </Window.Resources>
+    <Grid x:Name="WindowContent" Background="{DynamicResource Paper}">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <Border x:Name="NativeNavigation" Background="{DynamicResource Caption}" BorderBrush="{DynamicResource Line}"
+                BorderThickness="0,0,0,1" Visibility="Collapsed">
+            <DockPanel x:Name="TitleToolbar" Height="44" Margin="7,0,8,0" ClipToBounds="True"
+                       AutomationProperties.Name="Workspace toolbar">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"
+                            KeyboardNavigation.TabIndex="2" KeyboardNavigation.TabNavigation="Local"
+                            shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                    <Button x:Name="CaptionSearchButton" Style="{StaticResource CaptionNav}" Click="SearchClick"
+                            ToolTip="Search workspace" AutomationProperties.Name="Search workspace">
+                        <Path Style="{StaticResource CaptionGlyph}" Data="{StaticResource SearchGlyph}"/>
+                    </Button>
+                    <Button x:Name="QuickNoteButton" Style="{StaticResource ToolbarAction}" Click="NewNoteClick"
+                            ToolTip="New note" AutomationProperties.Name="Quick note">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Style="{StaticResource CaptionGlyph}" Data="{StaticResource PlusGlyph}"/>
+                            <TextBlock x:Name="QuickNoteLabel" Text="New note" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="CaptionAskMercury" Style="{StaticResource ToolbarAction}" Click="AskMercuryClick"
+                            ToolTip="Ask Mercury" AutomationProperties.Name="Ask Mercury">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Style="{StaticResource CaptionGlyph}" Data="{StaticResource ConversationGlyph}"/>
+                            <TextBlock x:Name="AskMercuryLabel" Text="Ask Mercury" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="ToggleInspectorButton" Style="{StaticResource CaptionNav}" Margin="4,0,0,0"
+                            ToolTip="Toggle right sidebar" AutomationProperties.Name="Toggle right sidebar" Click="ToggleInspectClick">
+                        <Path Style="{StaticResource CaptionGlyph}" Data="{StaticResource SidebarRightGlyph}"/>
+                    </Button>
+                    <Button x:Name="WorkspaceMenuButton" Style="{StaticResource CaptionNav}"
+                            Content="⋯" FontSize="17" ToolTip="Workspace menu" AutomationProperties.Name="Workspace menu" Click="WorkspaceMenuClick"/>
+                </StackPanel>
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center"
+                            KeyboardNavigation.TabIndex="0" KeyboardNavigation.TabNavigation="Local"
+                            shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                    <Button x:Name="CaptionBackButton" Style="{StaticResource CaptionNav}" Click="GoBackClick" ToolTip="Go back" AutomationProperties.Name="Go back">
+                        <Path Style="{StaticResource CaptionGlyph}" Data="{StaticResource BackGlyph}"/>
+                    </Button>
+                    <Button x:Name="CaptionForwardButton" Style="{StaticResource CaptionNav}" Click="GoForwardClick" ToolTip="Go forward" AutomationProperties.Name="Go forward">
+                        <Path Style="{StaticResource CaptionGlyph}" Data="{StaticResource ForwardGlyph}"/>
+                    </Button>
+                    <Button x:Name="CaptionSidebarToggle" Style="{StaticResource CaptionNav}" Click="ToggleFilesClick" ToolTip="Toggle sidebar" AutomationProperties.Name="Toggle sidebar">
+                        <Path Style="{StaticResource CaptionGlyph}" Data="{StaticResource SidebarLeftGlyph}"/>
+                    </Button>
+                </StackPanel>
+                <Menu x:Name="DesktopMenu" DockPanel.Dock="Right" Visibility="Collapsed" Background="Transparent" Foreground="{DynamicResource Muted}"
+                      shell:WindowChrome.IsHitTestVisibleInChrome="True" PreviewGotKeyboardFocus="DesktopMenuFocusChanged"
+                      VerticalAlignment="Center" AutomationProperties.Name="Application menu">
+                    <MenuItem Header="_File" Style="{StaticResource MenuBarHeader}">
+                        <MenuItem Header="New note" Click="NewNoteClick"/>
+                        <MenuItem Header="Ask Mercury" Click="AskMercuryClick"/>
+                        <MenuItem Header="Settings" Click="SettingsClick"/>
+                        <MenuItem Header="Open workspace folder" Click="WorkspaceFolderClick"/>
+                    </MenuItem>
+                    <MenuItem Header="_Edit" Style="{StaticResource MenuBarHeader}" SubmenuOpened="DesktopEditOpening">
+                        <MenuItem Header="Undo" Click="DesktopEditCommandClick" Tag="Undo"/>
+                        <MenuItem Header="Redo" Click="DesktopEditCommandClick" Tag="Redo"/>
+                        <MenuItem Header="Cut" Click="DesktopEditCommandClick" Tag="Cut"/>
+                        <MenuItem Header="Copy" Click="DesktopEditCommandClick" Tag="Copy"/>
+                        <MenuItem Header="Paste" Click="DesktopEditCommandClick" Tag="Paste"/>
+                        <MenuItem Header="Select all" Click="DesktopEditCommandClick" Tag="SelectAll"/>
+                    </MenuItem>
+                    <MenuItem Header="_View" Style="{StaticResource MenuBarHeader}">
+                        <MenuItem x:Name="BackMenuItem" Header="Go back" Click="GoBackClick"/>
+                        <MenuItem x:Name="ForwardMenuItem" Header="Go forward" Click="GoForwardClick"/>
+                        <MenuItem Header="Files" Click="ToggleFilesClick"/>
+                        <MenuItem Header="Search" Click="SearchClick"/>
+                        <MenuItem Header="Backlinks" Click="ToggleInspectClick"/>
+                    </MenuItem>
+                    <MenuItem Header="_Help" Style="{StaticResource MenuBarHeader}">
+                        <MenuItem Header="Keyboard shortcuts" Click="OpenHotkeysClick"/>
+                        <MenuItem Header="About Mercury" Click="AboutFoldwellClick"/>
+                    </MenuItem>
+                </Menu>
+                <Button x:Name="WorkspaceLocationButton" Style="{StaticResource ToolbarAction}" HorizontalAlignment="Left" VerticalAlignment="Center"
+                        MaxWidth="205" FontWeight="SemiBold"
+                        ToolTip="Workspace sections · Library" AutomationProperties.Name="Workspace sections · Library"
+                        KeyboardNavigation.TabIndex="1"
+                        shell:WindowChrome.IsHitTestVisibleInChrome="True" Click="WorkspaceLocationClick">
+                    <DockPanel LastChildFill="False">
+                        <Path DockPanel.Dock="Right" Style="{StaticResource CaptionGlyph}" Data="{StaticResource ChevronDownGlyph}" Width="9" Height="7"/>
+                        <Path x:Name="CompactWorkspaceGlyph" DockPanel.Dock="Right" Style="{StaticResource CaptionGlyph}"
+                              Data="{StaticResource LibraryGlyph}" Margin="0,0,5,0" Visibility="Collapsed"/>
+                        <TextBlock x:Name="WorkspaceLocationText" Text="Library" TextTrimming="CharacterEllipsis"
+                                   Margin="0,0,6,0" VerticalAlignment="Center"/>
+                    </DockPanel>
+                </Button>
+            </DockPanel>
+        </Border>
+        <Grid x:Name="WorkspaceLayout" Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="FilesColumn" Width="218"/><ColumnDefinition Width="*"/><ColumnDefinition x:Name="InspectColumn" Width="284"/>
+            </Grid.ColumnDefinitions>
+
+            <Border x:Name="FilesPane" Background="{DynamicResource Sidebar}" BorderBrush="{DynamicResource Line}" BorderThickness="1">
+                <Grid>
+                <DockPanel x:Name="CollapsedSidebar" Margin="4,7" Visibility="Collapsed">
+                    <StackPanel DockPanel.Dock="Bottom">
+                        <Button x:Name="CompactSettings" Style="{StaticResource ToolbarIcon}" ToolTip="Settings" AutomationProperties.Name="Settings" Click="SettingsClick">
+                            <Grid>
+                                <Path Style="{StaticResource Glyph}" Data="{StaticResource SettingsGlyph}" Margin="0"/>
+                                <Ellipse x:Name="CompactKnowledgeBadge" Fill="{DynamicResource Accent}" Width="6" Height="6"
+                                         HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-3,-4,0" Visibility="Collapsed"/>
+                            </Grid>
+                        </Button>
+                    </StackPanel>
+                    <StackPanel>
+                        <Button x:Name="RibbonSearch" Style="{StaticResource ToolbarIcon}" ToolTip="Search" AutomationProperties.Name="Search workspace" Click="SearchClick">
+                            <Path Style="{StaticResource Glyph}" Data="{StaticResource SearchGlyph}" Margin="0"/>
+                        </Button>
+                        <Button x:Name="RibbonGraph" Style="{StaticResource ToolbarIcon}" ToolTip="Graph view" AutomationProperties.Name="Open graph" Click="RibbonGraphClick">
+                            <Path Style="{StaticResource Glyph}" Data="{StaticResource GraphGlyph}" Margin="0"/>
+                        </Button>
+                        <Button Style="{StaticResource ToolbarIcon}" ToolTip="AI" AutomationProperties.Name="Open note intelligence" Click="NoteAssistantClick">
+                            <Path Style="{StaticResource Glyph}" Data="{StaticResource AiGlyph}" Margin="0"/>
+                        </Button>
+                    </StackPanel>
+                </DockPanel>
+                <DockPanel x:Name="ExpandedSidebar">
+                    <Border DockPanel.Dock="Top" Height="45" Padding="8,4">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button x:Name="FilesSearchButton" Style="{StaticResource ToolbarIcon}" ToolTip="Search" AutomationProperties.Name="Search workspace" Click="SearchClick">
+                                    <Path Style="{StaticResource Glyph}" Data="{StaticResource SearchGlyph}" Width="15" Height="15" Margin="0"/>
+                                </Button>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="8,0" VerticalAlignment="Center">
+                                <Image Source="Assets/Mercury.png" Width="19" Height="19" Margin="0,0,8,0"/>
+                                <TextBlock Text="Mercury" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="11,5">
+                        <DockPanel>
+                            <Button x:Name="ExpandedSettings" DockPanel.Dock="Right" Style="{StaticResource ToolbarIcon}" VerticalAlignment="Center"
+                                    ToolTip="Settings" AutomationProperties.Name="Settings" Click="SettingsClick">
+                                <Grid>
+                                    <Path Style="{StaticResource Glyph}" Data="{StaticResource SettingsGlyph}" Width="15" Height="15" Margin="0"/>
+                                    <Ellipse x:Name="ExpandedKnowledgeBadge" Fill="{DynamicResource Accent}" Width="6" Height="6"
+                                             HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-3,-4,0" Visibility="Collapsed"/>
+                                </Grid>
+                            </Button>
+                            <Button x:Name="WorkspaceNameButton" Style="{StaticResource Nav}" ToolTip="Open workspace folder" Click="WorkspaceFolderClick">
+                                <DockPanel><Path Style="{StaticResource Glyph}" Data="{StaticResource FolderGlyph}"/><TextBlock x:Name="WorkspaceNameText" TextTrimming="CharacterEllipsis" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/></DockPanel>
+                            </Button>
+                        </DockPanel>
+                    </Border>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Margin="9,4,9,12">
+                            <Button x:Name="AllNav" Style="{StaticResource Nav}" Click="ScopeClick" CommandParameter="All"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource Glyph}" Data="{StaticResource LibraryGlyph}"/><TextBlock Text="All notes" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/></StackPanel></Button>
+                            <Button x:Name="InboxNav" Style="{StaticResource Nav}" Click="ScopeClick" CommandParameter="Inbox"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource Glyph}" Data="{StaticResource InboxGlyph}"/><TextBlock Text="Inbox" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/></StackPanel></Button>
+                            <Button x:Name="FavoritesNav" Style="{StaticResource Nav}" Click="ScopeClick" CommandParameter="Favorites"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource Glyph}" Data="{StaticResource StarGlyph}"/><TextBlock Text="Favorites" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/></StackPanel></Button>
+                            <Button x:Name="GraphNav" Style="{StaticResource Nav}" Click="RibbonGraphClick" AutomationProperties.Name="Open graph"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource Glyph}" Data="{StaticResource GraphGlyph}"/><TextBlock Text="Graph" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/></StackPanel></Button>
+                            <Button x:Name="ArchiveAudioNav" Style="{StaticResource Nav}" Click="ScopeClick" CommandParameter="History"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource Glyph}" Data="{StaticResource RecordingsGlyph}"/><TextBlock Text="Recordings" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/></StackPanel></Button>
+                            <Button Style="{StaticResource Nav}" Click="NoteAssistantClick" AutomationProperties.Name="Open note intelligence" AutomationProperties.AutomationId="OpenNoteAssistant"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource Glyph}" Data="{StaticResource AiGlyph}"/><TextBlock Text="Note intelligence" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/></StackPanel></Button>
+                            <Border Height="1" Background="{DynamicResource Line}" Margin="8,12,8,8"/>
+                            <DockPanel Margin="0,0,0,3">
+                                <Button x:Name="NewProjectButton" DockPanel.Dock="Right" Style="{StaticResource ToolbarIcon}"
+                                        Click="NewProjectClick" AutomationProperties.Name="New project" ToolTip="New project">
+                                    <Path Style="{StaticResource Glyph}" Data="{StaticResource PlusGlyph}" Width="13" Height="13" Margin="0"/>
+                                </Button>
+                                <ToggleButton x:Name="ProjectsToggle" Style="{StaticResource SectionToggle}" Content="Projects" IsChecked="True"
+                                              Checked="NavigationSectionChanged" Unchecked="NavigationSectionChanged"/>
+                            </DockPanel>
+                            <StackPanel x:Name="ProjectTree" Visibility="{Binding IsChecked, ElementName=ProjectsToggle, Converter={StaticResource VisibleIf}}"/>
+                            <Expander x:Name="InboxSection" Header="Inbox notes" IsExpanded="True" Margin="0,7,0,0" Visibility="Collapsed"
+                                      Expanded="NavigationSectionChanged">
+                                <StackPanel x:Name="InboxTree"/>
+                            </Expander>
+                            <Border Height="1" Background="{DynamicResource Line}" Margin="8,12,8,7"/>
+                            <Button x:Name="ArchiveNav" Style="{StaticResource Nav}" Click="ScopeClick" CommandParameter="Archive"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource Glyph}" Data="{StaticResource ArchiveGlyph}"/><TextBlock Text="Archive" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/></StackPanel></Button>
+                            <Button x:Name="TrashNav" Style="{StaticResource Nav}" Click="ScopeClick" CommandParameter="Trash"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource Glyph}" Data="{StaticResource TrashGlyph}"/><TextBlock Text="Trash" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/></StackPanel></Button>
+                        </StackPanel>
+                    </ScrollViewer>
+                </DockPanel>
+                </Grid>
+            </Border>
+
+            <Grid x:Name="MainPane" Grid.Column="1">
+                <Grid.ColumnDefinitions><ColumnDefinition x:Name="CollectionColumn" Width="0"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                <Border x:Name="MainMaterial" Grid.RowSpan="2" Grid.ColumnSpan="2" IsHitTestVisible="False"
+                        Background="{DynamicResource Paper}"/>
+                <Border x:Name="WorkspaceTabs" Grid.ColumnSpan="2" MinHeight="36" Visibility="Collapsed" Background="{DynamicResource Toolbar}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1">
+                    <DockPanel Margin="7,3">
+                        <Button x:Name="TabsMenuButton" DockPanel.Dock="Right" Style="{StaticResource ToolbarIcon}" ToolTip="Open tabs" AutomationProperties.Name="Open tabs" Click="TabsMenuClick">
+                            <Path Style="{StaticResource Glyph}" Width="10" Height="8" Margin="0" Data="{StaticResource ChevronDownGlyph}"/>
+                        </Button>
+                        <ScrollViewer x:Name="TabsScroll" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" VerticalContentAlignment="Center">
+                            <StackPanel x:Name="DocumentTabs" Orientation="Horizontal" KeyboardNavigation.TabNavigation="Continue"/>
+                        </ScrollViewer>
+                    </DockPanel>
+                </Border>
+
+                <Border x:Name="CollectionDivider" Grid.Row="1" Grid.Column="0" Visibility="Collapsed"
+                        Background="{DynamicResource Collection}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0"/>
+                <Grid x:Name="LibraryPane" Grid.Row="1" Grid.Column="1" Margin="22,14">
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                    <StackPanel>
+                        <DockPanel LastChildFill="True">
+                            <Button x:Name="ProjectAssistantButton" DockPanel.Dock="Right" Style="{StaticResource Ghost}" Content="Ask about project"
+                                    Click="AskMercuryClick" Visibility="Collapsed" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="LibraryTitle" Style="{StaticResource PageTitle}" Text="All notes" TextTrimming="CharacterEllipsis" AutomationProperties.HeadingLevel="Level1"/>
+                        </DockPanel>
+                        <TextBlock x:Name="LibraryDescription" Style="{StaticResource MutedText}" Margin="0,5,0,0" TextWrapping="Wrap" MaxHeight="42"/>
+                        <Grid x:Name="SearchRow" MaxWidth="540" HorizontalAlignment="Left" Width="{Binding ActualWidth, ElementName=LibraryPane}" Margin="0,14,0,0">
+                            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBox x:Name="SearchBox" AutomationProperties.Name="Search Library" TextChanged="SearchChanged" Padding="34,7,8,7" Height="37"/>
+                            <Path Width="14" Height="14" Margin="13,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                  Data="{StaticResource SearchGlyph}" Stretch="Uniform" Stroke="{DynamicResource Muted}" StrokeThickness="1.15"
+                                  StrokeEndLineCap="Round" IsHitTestVisible="False"/>
+                            <TextBlock x:Name="SearchHint" Text="Search notes and recordings" IsHitTestVisible="False"
+                                       Style="{StaticResource MutedText}" Margin="34,0,6,0" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                            <Button x:Name="ClearSearchButton" Grid.Column="1" Margin="4,0,0,0" Style="{StaticResource Ghost}"
+                                    Content="Clear" Visibility="Collapsed" AutomationProperties.Name="Clear search" Click="ClearSearchClick"/>
+                        </Grid>
+                    </StackPanel>
+                    <Border x:Name="LibraryToolbar" Grid.Row="1" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Margin="0,13,0,11" Padding="0,2,0,8">
+                        <WrapPanel x:Name="LibraryTools">
+                            <Button x:Name="AllSearchTab" Style="{StaticResource Segment}" Content="All results" Visibility="Collapsed" Click="AllSearchTabClick"/>
+                            <Button x:Name="NotesTab" Style="{StaticResource Segment}" Content="Notes" Click="NotesTabClick"/>
+                            <Button x:Name="RecordingsTab" Style="{StaticResource Segment}" Content="Recordings" Click="RecordingsTabClick" Margin="0,0,7,0"/>
+                            <Button x:Name="NewRecordingButton" Style="{StaticResource Primary}" Content="New recording" Click="NewRecordingClick" Visibility="Collapsed" Margin="0,0,6,0"/>
+                            <Button x:Name="ImportRecordingButton" Style="{StaticResource Ghost}" Content="Import audio" Click="ImportRecordingClick" Visibility="Collapsed"/>
+                            <StackPanel x:Name="ViewButtons" Orientation="Horizontal" Margin="0,0,7,0">
+                                <Button x:Name="GridViewButton" Style="{StaticResource Segment}" Padding="8,4" ToolTip="Grid" AutomationProperties.Name="Grid view" Click="ViewClick" CommandParameter="Grid"><Path Style="{StaticResource Glyph}" Data="{StaticResource GridGlyph}" Margin="0"/></Button>
+                                <Button x:Name="ListViewButton" Style="{StaticResource Segment}" Padding="8,4" ToolTip="List" AutomationProperties.Name="List view" Click="ViewClick" CommandParameter="List"><Path Style="{StaticResource Glyph}" Data="{StaticResource ListGlyph}" Margin="0"/></Button>
+                            </StackPanel>
+                            <Button x:Name="FilterButton" Style="{StaticResource Ghost}" ToolTip="Filters"
+                                    AutomationProperties.Name="Filters" Click="FiltersClick">
+                                <Grid>
+                                    <TextBlock x:Name="LibraryFiltersLabel" Text="Filters"/>
+                                    <Path x:Name="CompactFilterIcon" Style="{StaticResource Glyph}" Margin="0"
+                                          Data="M3,4 H17 L12,10 V16 L8,18 V10 Z" Visibility="Collapsed"/>
+                                </Grid>
+                            </Button>
+                            <Button x:Name="LibraryActionsButton" Style="{StaticResource ToolbarIcon}" ToolTip="Library options"
+                                    AutomationProperties.Name="Library options" Click="LibraryActionsClick">
+                                <TextBlock Text="⋯" FontSize="19"/>
+                            </Button>
+                        </WrapPanel>
+                    </Border>
+                    <StackPanel Grid.Row="2">
+                        <WrapPanel x:Name="FilterRow" Visibility="Collapsed" Margin="0,0,0,8">
+                            <ComboBox x:Name="TagFilter" DisplayMemberPath="Label" MinWidth="120" Margin="0,0,8,4" AutomationProperties.Name="Filter by tag" SelectionChanged="FilterChanged"/>
+                            <ComboBox x:Name="SortFilter" MinWidth="115" Margin="0,0,8,4" AutomationProperties.Name="Sort notes" SelectionChanged="FilterChanged">
+                                <ComboBoxItem Content="Recently edited"/><ComboBoxItem Content="Title"/><ComboBoxItem Content="Created date"/>
+                            </ComboBox>
+                            <ComboBox x:Name="DateFilter" MinWidth="126" Margin="0,0,8,4" AutomationProperties.Name="Recording date range" SelectionChanged="FilterChanged">
+                                <ComboBoxItem Content="All dates"/><ComboBoxItem Content="Today"/><ComboBoxItem Content="Last 7 days"/><ComboBoxItem Content="Last 30 days"/><ComboBoxItem Content="Custom range"/>
+                            </ComboBox>
+                            <StackPanel x:Name="CustomDateRow" Orientation="Horizontal" Visibility="Collapsed">
+                                <DatePicker x:Name="DateFrom" Width="110" Margin="0,0,6,4" AutomationProperties.Name="From date" SelectedDateChanged="FilterChanged"/>
+                                <DatePicker x:Name="DateTo" Width="110" Margin="0,0,6,4" AutomationProperties.Name="Through date" SelectedDateChanged="FilterChanged"/>
+                            </StackPanel>
+                        </WrapPanel>
+                        <TextBlock x:Name="ResultSummary" Style="{StaticResource MutedText}" Margin="0,1,0,8" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                    <Grid Grid.Row="3">
+                        <ListBox x:Name="EntryList" AutomationProperties.Name="Workspace entries" PreviewMouseLeftButtonUp="EntryClick" KeyDown="EntriesKeyDown">
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                                    <EventSetter Event="Loaded" Handler="EntryContainerLoaded"/>
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="7,5">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="4"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <Border Background="{Binding Tint}" CornerRadius="1" Width="2" HorizontalAlignment="Left" Margin="0,5"/>
+                                        <StackPanel Grid.Column="1" Margin="7,0,10,0">
+                                            <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding Detail}" Style="{StaticResource MutedText}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="2" Text="{Binding Date}" Style="{StaticResource MutedText}" VerticalAlignment="Top" FontSize="11"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <ScrollViewer x:Name="CardScroll" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <ItemsControl x:Name="NoteCards" VerticalAlignment="Top">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid x:Name="CardsGrid" Columns="2"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Click="CardClick" Loaded="CardLoaded" CommandParameter="{Binding}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Style="{StaticResource NoteTile}" Padding="0" Margin="0,0,10,10" Height="108" AutomationProperties.Name="{Binding Title}">
+                                            <Grid Margin="12,9">
+                                                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                                <DockPanel><Border DockPanel.Dock="Left" Background="{Binding Tint}" CornerRadius="1" Width="3" Height="11" Margin="0,0,6,0"/><TextBlock Text="{Binding Place}" Style="{StaticResource MutedText}" TextTrimming="CharacterEllipsis"/></DockPanel>
+                                                <TextBlock Grid.Row="1" Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" Margin="0,4,0,3"
+                                                           TextWrapping="Wrap" TextTrimming="CharacterEllipsis" LineHeight="19" LineStackingStrategy="BlockLineHeight" MaxHeight="38"/>
+                                                <TextBlock Grid.Row="2" Text="{Binding Detail}" Style="{StaticResource MutedText}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="38" VerticalAlignment="Top"/>
+                                                <TextBlock Grid.Row="3" Text="{Binding Date}" Style="{StaticResource MutedText}" Margin="0,6,0,0"/>
+                                            </Grid>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                        <ScrollViewer x:Name="EmptyLibrary" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="12,20,12,24" MaxWidth="350">
+                                <Image Source="Assets/Mercury.png" Width="52" Height="52" HorizontalAlignment="Center" Margin="0,0,0,11"
+                                       RenderOptions.BitmapScalingMode="HighQuality"/>
+                                <TextBlock x:Name="EmptyTitle" Style="{StaticResource SectionTitle}" TextAlignment="Center" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="EmptyMessage" Style="{StaticResource MutedText}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,7,0,14"/>
+                                <Button x:Name="EmptyAction" HorizontalAlignment="Center" Click="EmptyActionClick" Content="Import Markdown"/>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Grid>
+                </Grid>
+
+                <Grid x:Name="GraphPage" Grid.Row="1" Grid.Column="1" Background="{DynamicResource GraphBackground}" Visibility="Collapsed" ClipToBounds="True">
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                    <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="23,9,14,9">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button x:Name="FitGraphButton" Style="{StaticResource Ghost}" Content="Fit" ToolTip="Fit graph (Home)" Click="FitGraphClick"/>
+                                <Button x:Name="GraphOptionsButton" Style="{StaticResource Ghost}" Content="Filters" Click="GraphOptionsClick"/>
+                                <Button Style="{StaticResource Ghost}" Content="Concepts" Click="ManageConceptsClick"/>
+                            </StackPanel>
+                            <TextBlock x:Name="GraphTitle" VerticalAlignment="Center" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Text="Knowledge graph"/>
+                        </DockPanel>
+                    </Border>
+                    <WrapPanel x:Name="GraphFilterBar" Grid.Row="1" Margin="12,6" Visibility="Collapsed">
+                        <TextBox x:Name="GraphSearch" Width="175" MaxLength="200" AutomationProperties.Name="Search graph" ToolTip="Search graph" TextChanged="GraphFiltersChanged" Margin="0,0,10,3"/>
+                        <CheckBox x:Name="GraphOrphans" IsChecked="True" Content="Include unlinked items" Checked="GraphFiltersChanged" Unchecked="GraphFiltersChanged" Margin="0,0,10,3"/>
+                        <CheckBox x:Name="GraphSuggested" Content="Show AI suggestions" Checked="GraphFiltersChanged" Unchecked="GraphFiltersChanged"/>
+                        <TextBlock Style="{StaticResource MutedText}" Text="A diamond marks a concept. Dotted lines show AI suggestions."
+                                   TextWrapping="Wrap" Margin="8,0,0,3" VerticalAlignment="Center"/>
+                    </WrapPanel>
+                    <ContentControl x:Name="GraphHost" Grid.Row="2" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" IsTabStop="False"/>
+                    <TextBlock x:Name="GraphEmpty" Grid.Row="2" VerticalAlignment="Center" HorizontalAlignment="Center" Style="{StaticResource MutedText}" IsHitTestVisible="False"/>
+                    <TextBlock x:Name="GraphSummary" Grid.Row="2" VerticalAlignment="Bottom" HorizontalAlignment="Left" Style="{StaticResource MutedText}" Margin="13,8" IsHitTestVisible="False"/>
+                </Grid>
+
+                <Grid x:Name="EditorPane" Grid.Row="1" Grid.Column="1" Visibility="Collapsed" Margin="26,12,22,8">
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                    <Grid x:Name="NoteToolbar" Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                        <DockPanel x:Name="NoteToolbarLocation" Margin="0,0,8,0">
+                            <Button x:Name="PlanReturnButton" DockPanel.Dock="Left" Style="{StaticResource JournalIcon}" Click="PlanReturnClick"
+                                    Visibility="Collapsed" ToolTip="Open original note" AutomationProperties.Name="Open original note">
+                                <Path Style="{StaticResource Glyph}" Data="{StaticResource BackGlyph}" Margin="0"/>
+                            </Button>
+                            <TextBlock x:Name="NoteCrumb" Style="{StaticResource MutedText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                        </DockPanel>
+                        <Border x:Name="NoteComposeTools" Grid.Column="1" Background="{DynamicResource ToolbarMaterial}" CornerRadius="8" Padding="1" Margin="0,0,5,0">
+                            <StackPanel Orientation="Horizontal">
+                                <Button x:Name="JournalAddButton" Style="{StaticResource JournalIcon}" Width="62" Click="JournalAddClick"
+                                        AutomationProperties.Name="Add to note" ToolTip="Add to note">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Style="{StaticResource Glyph}" Data="{StaticResource PlusGlyph}" Width="15" Height="15" Margin="0,0,4,0"/>
+                                        <TextBlock Text="Add" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </Border>
+                        <StackPanel x:Name="NoteToolbarRight" Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Border x:Name="NoteStyleTools" Background="{DynamicResource ToolbarMaterial}" CornerRadius="8" Padding="1" Margin="3,0,5,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <Button x:Name="FormatButton" Style="{StaticResource JournalIcon}" Content="Aa" Click="FormatClick"
+                                            ToolTip="Format text" AutomationProperties.Name="Format text"/>
+                                    <Button x:Name="PlanModeButton" Style="{StaticResource JournalIcon}" Click="PlanModeClick"
+                                            ToolTip="Plan Mode" AutomationProperties.Name="Plan Mode">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Path Style="{StaticResource Glyph}" Data="{StaticResource DrawGlyph}" Margin="0"/>
+                                            <TextBlock x:Name="PlanModeLabel" Text="Plan Mode" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </Border>
+                            <Button x:Name="PlanDrawButton" Style="{StaticResource JournalIcon}" Click="PlanDrawClick" Visibility="Collapsed"
+                                    ToolTip="Draw on this plan" AutomationProperties.Name="Draw on this plan">
+                                <Path Style="{StaticResource Glyph}" Data="{StaticResource DrawGlyph}" Margin="0"/>
+                            </Button>
+                            <Button x:Name="EditTab" Style="{StaticResource JournalIcon}" Content="Edit" Click="EditClick" Width="56"
+                                    Background="{DynamicResource Subtle}" FontWeight="SemiBold"/>
+                            <Button x:Name="ReadTab" Style="{StaticResource JournalDone}" Click="ReadClick"
+                                    ToolTip="Done editing" AutomationProperties.Name="Done">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Style="{StaticResource Glyph}" Data="{StaticResource DoneGlyph}" Width="15" Height="15" Margin="0,0,5,0"/>
+                                    <TextBlock Text="Done" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="RestoreNoteButton" Style="{StaticResource Segment}" Content="Restore note" Visibility="Collapsed" Click="RestoreCurrentNoteClick"/>
+                            <Button x:Name="NoteActionsButton" Style="{StaticResource JournalIcon}" Click="NoteActionsClick" Content="⋯"
+                                    FontSize="19" ToolTip="Note actions" AutomationProperties.Name="Note actions"/>
+                        </StackPanel>
+                    </Grid>
+                    <TextBox x:Name="TitleBox" Grid.Row="1" FontFamily="{DynamicResource TextFont}" FontWeight="SemiBold"
+                             FontSize="36" MaxLength="160" Margin="0,0,0,8" Padding="0,1" CaretBrush="{DynamicResource EditorCaret}"
+                             BorderThickness="0" Background="Transparent" AutomationProperties.Name="Note title" TextChanged="EditorChanged"/>
+                    <AdornerDecorator Grid.Row="3">
+                    <Border x:Name="DocumentSurfaceHost">
+                        <Grid x:Name="NoteWritingSurface">
+                            <views:ConceptTextBox x:Name="BodyBox" Visibility="Collapsed" FontFamily="{DynamicResource MonoFont}" TextWrapping="Wrap" AcceptsReturn="True"
+                                     VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" Background="Transparent"
+                                     Foreground="{DynamicResource Ink}" CaretBrush="{DynamicResource EditorCaret}"
+                                     BorderThickness="0" Padding="0,3,9,16" SpellCheck.IsEnabled="False" AutomationProperties.Name="Markdown editor"
+                                     TextChanged="EditorChanged" SelectionChanged="WikiCaretChanged" LostKeyboardFocus="WikiFocusLost"
+                                     PreviewMouseLeftButtonDown="EditorLinkClick"/>
+                            <views:VisualNoteEditor x:Name="VisualBody" IsDocumentEnabled="True" AllowDrop="True"
+                                         FontSize="{Binding ElementName=BodyBox, Path=FontSize}" FontFamily="{DynamicResource TextFont}"
+                                         Foreground="{DynamicResource Ink}" CaretBrush="{DynamicResource EditorCaret}"
+                                         Background="Transparent" BorderThickness="0" Padding="0,3,0,0"
+                                         VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                         AutomationProperties.Name="Note editor"/>
+                            <RichTextBox x:Name="ReadViewer" Visibility="Collapsed" IsReadOnly="True" IsDocumentEnabled="True"
+                                         Background="Transparent" BorderThickness="0" Padding="0,3,0,0"
+                                         VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                         AutomationProperties.Name="Rendered Markdown"/>
+                        </Grid>
+                    </Border>
+                    </AdornerDecorator>
+                    <ScrollViewer x:Name="JournalScroll" Grid.Row="3" Visibility="Collapsed" HorizontalScrollBarVisibility="Auto"
+                                  VerticalScrollBarVisibility="Auto" CanContentScroll="False" Focusable="False"
+                                  PreviewMouseWheel="JournalMouseWheel" SizeChanged="JournalViewportChanged"/>
+                    <Grid x:Name="SpatialHost" Grid.Row="3" Visibility="Collapsed">
+                        <Border x:Name="SpatialViewport" ClipToBounds="True"/>
+                        <Border x:Name="PlanTools" Visibility="Collapsed" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,12"
+                                Padding="4" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="19">
+                            <WrapPanel>
+                                <Button x:Name="PlanUndoButton" Style="{StaticResource JournalIcon}" Click="PlanUndoClick" ToolTip="Undo stroke (Ctrl+Z)" AutomationProperties.Name="Undo stroke">
+                                    <Path Style="{StaticResource Glyph}" Data="{StaticResource UndoGlyph}" Width="14" Height="14" Margin="0"/>
+                                </Button>
+                                <Button x:Name="PlanRedoButton" Style="{StaticResource JournalIcon}" Click="PlanRedoClick" ToolTip="Redo stroke (Ctrl+Y)" AutomationProperties.Name="Redo stroke">
+                                    <Path Style="{StaticResource Glyph}" Data="{StaticResource RedoGlyph}" Width="14" Height="14" Margin="0"/>
+                                </Button>
+                                <Border Width="1" Margin="3,6" Background="{DynamicResource Line}"/>
+                                <Button x:Name="PlanPenButton" Style="{StaticResource JournalIcon}" Click="PlanToolClick" CommandParameter="Pen" ToolTip="Pen" AutomationProperties.Name="Pen">
+                                    <Path Style="{StaticResource Glyph}" Data="{StaticResource PenGlyph}" Margin="0"/>
+                                </Button>
+                                <Button x:Name="PlanPencilButton" Style="{StaticResource JournalIcon}" Click="PlanToolClick" CommandParameter="Pencil" ToolTip="Pencil" AutomationProperties.Name="Pencil">
+                                    <Path Style="{StaticResource Glyph}" Data="{StaticResource PencilGlyph}" Margin="0"/>
+                                </Button>
+                                <Button x:Name="PlanMarkerButton" Style="{StaticResource JournalIcon}" Click="PlanToolClick" CommandParameter="Highlighter" ToolTip="Highlighter" AutomationProperties.Name="Highlighter">
+                                    <Path Style="{StaticResource Glyph}" Data="{StaticResource MarkerGlyph}" Margin="0"/>
+                                </Button>
+                                <Button x:Name="PlanEraserButton" Style="{StaticResource JournalIcon}" Click="PlanToolClick" CommandParameter="Eraser" ToolTip="Eraser" AutomationProperties.Name="Eraser">
+                                    <Path Style="{StaticResource Glyph}" Data="{StaticResource EraserGlyph}" Margin="0"/>
+                                </Button>
+                                <Border Width="1" Margin="3,6" Background="{DynamicResource Line}"/>
+                                <Button x:Name="PlanColorButton" Style="{StaticResource JournalIcon}" Click="PlanColorClick" ToolTip="Ink color">
+                                    <Ellipse x:Name="PlanSwatch" Width="14" Height="14" Stroke="{DynamicResource Muted}" StrokeThickness="1"/>
+                                </Button>
+                                <Button x:Name="PlanWidthButton" Style="{StaticResource JournalIcon}" Click="PlanWidthClick" ToolTip="Stroke width"/>
+                            </WrapPanel>
+                        </Border>
+                    </Grid>
+                    <Popup x:Name="WikiPopup" PlacementTarget="{Binding ElementName=BodyBox}" Placement="Relative" AllowsTransparency="True" Focusable="False">
+                        <Border Width="290" MaxHeight="330" Padding="4" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="7">
+                            <ListBox x:Name="WikiSuggestions" Focusable="False" PreviewMouseLeftButtonDown="WikiSuggestionClick" AutomationProperties.Name="Note link suggestions">
+                                <ListBox.ItemTemplate><DataTemplate>
+                                    <StackPanel Margin="9,5"><TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding Location}" Style="{StaticResource MutedText}" TextTrimming="CharacterEllipsis"/></StackPanel>
+                                </DataTemplate></ListBox.ItemTemplate>
+                            </ListBox>
+                        </Border>
+                    </Popup>
+                    <ContentControl x:Name="ConceptNoteHost" Grid.Row="4" Visibility="Collapsed" Focusable="False"/>
+                    <DockPanel Grid.Row="5" MinHeight="27" Margin="0,5,0,0">
+                        <Button x:Name="NoteZoomButton" DockPanel.Dock="Right" Style="{StaticResource Ghost}" Content="100%"
+                                Click="NoteZoomClick" MinHeight="26" MinWidth="50" Padding="5,0" Visibility="Collapsed" ToolTip="Canvas zoom and fit"/>
+                        <TextBlock x:Name="EditorFooter" Style="{StaticResource MutedText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                    </DockPanel>
+                </Grid>
+
+                <ScrollViewer x:Name="RecordingPane" Grid.Row="1" Grid.Column="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="26,17,22,20">
+                        <DockPanel>
+                            <Button x:Name="RecordingActionsButton" DockPanel.Dock="Right" Style="{StaticResource Ghost}" Content="Recording actions" Click="RecordingActionsClick"/>
+                            <TextBlock x:Name="RecordingCrumb" Style="{StaticResource MutedText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                        </DockPanel>
+                        <TextBlock x:Name="RecordingTitle" Style="{StaticResource PageTitle}" FontSize="25" TextWrapping="Wrap" Margin="0,8,0,7"/>
+                        <TextBlock x:Name="RecordingMeta" Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,0,0,14"/>
+                        <WrapPanel Margin="0,0,0,24">
+                            <Button x:Name="LoadRecordingButton" Style="{StaticResource Primary}" Content="Play recording" Click="PlayRecordingClick" Margin="0,0,8,5"/>
+                            <Button x:Name="OpenAudioNoteButton" Content="Open as note" Click="NewLinkedNoteClick" Margin="0,0,8,5"/>
+                            <Button Content="Link existing note" Click="LinkRecordingClick" Margin="0,0,0,5"/>
+                        </WrapPanel>
+                        <StackPanel Margin="0,0,0,22">
+                            <TextBlock x:Name="RecordingTranscriptHeading" Text="Transcript" Style="{StaticResource SectionTitle}" Margin="0,0,0,6"/>
+                            <TextBlock x:Name="TranscriptInfo" Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,0,0,7"/>
+                            <WrapPanel Margin="0,0,0,8">
+                                <Button x:Name="TranscribeButton" Style="{StaticResource Primary}" Content="Transcribe offline" Click="TranscribeClick" Margin="0,0,6,4"/>
+                                <Button x:Name="CancelTranscriptionButton" Style="{StaticResource Ghost}" Content="Cancel transcription" Click="CancelTranscriptionClick"
+                                        Margin="0,0,6,4" Visibility="Collapsed"/>
+                                <WrapPanel x:Name="TranscriptActions" Visibility="Collapsed">
+                                    <Button x:Name="TranscriptActionsButton" Style="{StaticResource Ghost}" Content="Transcript actions" Click="TranscriptActionsClick" Margin="0,0,6,4"/>
+                                    <Button x:Name="TranscriptConceptsButton" Style="{StaticResource Segment}" Content="Concepts" Click="ReviewConceptsClick" Margin="0,0,0,4"/>
+                                </WrapPanel>
+                            </WrapPanel>
+                            <AdornerDecorator>
+                                <views:ConceptTextBox x:Name="TranscriptBox" Visibility="Collapsed" TextWrapping="Wrap" AcceptsReturn="True"
+                                    FontFamily="{DynamicResource TextFont}" FontSize="{Binding ElementName=BodyBox, Path=FontSize}"
+                                    MinHeight="130" MaxHeight="380" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"
+                                    TextChanged="TranscriptChanged" AutomationProperties.Name="Transcript editor"/>
+                            </AdornerDecorator>
+                            <ContentControl x:Name="ConceptTranscriptHost" Visibility="Collapsed" Focusable="False"/>
+                            <Expander x:Name="TranscriptPassages" Visibility="Collapsed" Margin="0,7,0,0" Header="Jump to audio (approximate passage times)">
+                                <ScrollViewer MaxHeight="200" VerticalScrollBarVisibility="Auto">
+                                    <StackPanel x:Name="TranscriptPassageList"/>
+                                </ScrollViewer>
+                            </Expander>
+                        </StackPanel>
+                        <TextBlock Text="Linked notes" Style="{StaticResource SectionTitle}" Margin="0,0,0,7"/>
+                        <StackPanel x:Name="RecordingNotes"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+
+            <Border x:Name="OverlayShield" Grid.Column="1" Panel.ZIndex="1" Visibility="Collapsed"
+                    Background="{DynamicResource OverlayScrim}" MouseLeftButtonDown="DismissPaneOverlay"/>
+            <Border x:Name="InspectPane" Grid.Column="2" Background="{DynamicResource Sidebar}" BorderBrush="{DynamicResource Line}" BorderThickness="1">
+                <DockPanel>
+                    <Border DockPanel.Dock="Top" Height="45" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="6,4">
+                        <DockPanel>
+                            <Button x:Name="HideInspectorOverlayButton" DockPanel.Dock="Right" Style="{StaticResource ToolbarIcon}"
+                                    Visibility="Collapsed" ToolTip="Hide right sidebar" AutomationProperties.Name="Hide right sidebar" Click="ToggleInspectClick">
+                                <Path Style="{StaticResource Glyph}" Data="{StaticResource SidebarRightGlyph}" Margin="0"/>
+                            </Button>
+                            <TextBlock x:Name="LinksTab" Text="Backlinks" Style="{StaticResource SectionTitle}" FontSize="14" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                        </DockPanel>
+                    </Border>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <Grid Margin="14,16,14,18">
+                            <StackPanel x:Name="LinksPanel" Visibility="Collapsed">
+                                <StackPanel x:Name="BacklinksList"/>
+                                <Button x:Name="AddBacklinkButton" Style="{StaticResource Ghost}" HorizontalAlignment="Left" Content="Add backlink…"
+                                        ToolTip="Choose a note to link here" Click="AddBacklinkClick" Margin="0,4,0,0" Visibility="Collapsed"/>
+                                <TextBlock Text="Outgoing links" Style="{StaticResource Label}" Margin="0,17,0,7"/>
+                                <StackPanel x:Name="OutgoingList"/>
+                                <TextBlock Text="Recordings" Style="{StaticResource Label}" Margin="0,17,0,7"/>
+                                <StackPanel x:Name="NoteAudioList"/>
+                            </StackPanel>
+                        </Grid>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+            <Thumb x:Name="FilesGrip" Grid.Column="0" Width="8" HorizontalAlignment="Right" Cursor="SizeWE"
+                   Focusable="False" Style="{StaticResource PaneGrip}" DragDelta="FilesGripDrag"/>
+            <Thumb x:Name="InspectGrip" Grid.Column="2" Width="8" HorizontalAlignment="Left" Cursor="SizeWE"
+                   Focusable="False" Style="{StaticResource PaneGrip}" DragDelta="InspectGripDrag"/>
+        </Grid>
+
+        <ContentControl x:Name="SettingsHost" Grid.RowSpan="4" Panel.ZIndex="8" Visibility="Collapsed"
+                        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" KeyboardNavigation.TabNavigation="Cycle"/>
+        <ContentControl x:Name="NoteAssistantHost" Grid.RowSpan="4" Panel.ZIndex="8" Visibility="Collapsed"
+                        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" KeyboardNavigation.TabNavigation="Cycle"/>
+        <Border x:Name="PlayerDock" Grid.Row="2" Visibility="Collapsed" Background="{DynamicResource ToolbarMaterial}" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="9,4">
+            <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <Button x:Name="PlayPauseButton" Style="{StaticResource JournalIcon}" Click="PlayPauseClick" ToolTip="Play"
+                        AutomationProperties.Name="Play" VerticalAlignment="Center" Margin="0,0,8,0">
+                    <Path x:Name="PlaybackToggleGlyph" Data="{StaticResource CaptureResumeGlyph}" Fill="{DynamicResource Ink}"
+                          Width="11" Height="12" Stretch="Uniform"/>
+                </Button>
+                <Grid Grid.Column="1" Margin="0,0,6,0"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                    <DockPanel><TextBlock x:Name="PlaybackTime" DockPanel.Dock="Right" Style="{StaticResource MutedText}"/><TextBlock x:Name="PlaybackTitle" TextTrimming="CharacterEllipsis" Margin="0,0,7,0"/></DockPanel>
+                    <views:PlaybackWaveform Grid.Row="1" x:Name="PositionSlider" Minimum="0" Maximum="1" ValueChanged="PositionChanged"
+                                            SeekRequested="PlaybackSeekRequested" AutomationProperties.Name="Playback position"/>
+                </Grid>
+                <Button Grid.Column="2" Style="{StaticResource JournalIcon}" Click="ClosePlayerClick"
+                        ToolTip="Close player" AutomationProperties.Name="Close player" VerticalAlignment="Center">
+                    <Path Style="{StaticResource Glyph}" Data="M2,2 L10,10 M10,2 L2,10" Width="10" Height="10" Margin="0"/>
+                </Button>
+            </Grid>
+        </Border>
+        <StackPanel Grid.Row="3">
+        <Border x:Name="CaptureDock" Background="{DynamicResource ToolbarMaterial}" BorderBrush="{DynamicResource Line}"
+                BorderThickness="1" CornerRadius="15" Padding="8,5" Margin="8,4" Visibility="Collapsed">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button x:Name="PauseCaptureButton" Content="Pause" Click="PauseRecordingClick" Margin="0,0,5,0"/>
+                    <Button x:Name="StopCaptureButton" Style="{StaticResource Primary}" Content="Stop and save" Click="StopRecordingClick"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Ellipse Width="8" Height="8" Fill="{DynamicResource Danger}" Margin="4,0,8,0"/>
+                    <TextBlock x:Name="CaptureClock" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+        <Border x:Name="StatusDock" Background="{DynamicResource Sidebar}" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="10,4">
+            <DockPanel><TextBlock x:Name="LocalStatus" DockPanel.Dock="Right" Text="Local workspace" Style="{StaticResource MutedText}" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                <Button x:Name="AiCancelButton" DockPanel.Dock="Right" Style="{StaticResource Ghost}" Content="Cancel AI" Click="CancelAiClick"
+                        MinHeight="24" Padding="7,1" Visibility="Collapsed"/>
+                <TextBlock x:Name="StatusMessage" Text="Ready" Style="{StaticResource MutedText}" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite"/>
+            </DockPanel>
+        </Border>
+        </StackPanel>
+    </Grid>
+</Window>

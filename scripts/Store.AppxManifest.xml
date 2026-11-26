@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+         xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+         xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
+         xmlns:uap7="http://schemas.microsoft.com/appx/manifest/uap/windows10/7"
+         xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10"
+         xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+         xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+         xmlns:virtualization="http://schemas.microsoft.com/appx/manifest/virtualization/windows10"
+         IgnorableNamespaces="uap uap3 uap7 uap10 desktop rescap virtualization">
+  <Identity Name="Foldwell.LocalDraft" Publisher="CN=Foldwell Local Draft" Version="2.0.0.0" ProcessorArchitecture="x64" />
+  <Properties>
+    <DisplayName>Mercury</DisplayName>
+    <PublisherDisplayName>Mercury</PublisherDisplayName>
+    <Logo>StoreAssets\StoreLogo.png</Logo>
+    <virtualization:FileSystemWriteVirtualization>
+      <virtualization:ExcludedDirectories>
+        <virtualization:ExcludedDirectory>$(KnownFolder:LocalAppData)\Foldwell</virtualization:ExcludedDirectory>
+      </virtualization:ExcludedDirectories>
+    </virtualization:FileSystemWriteVirtualization>
+  </Properties>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.22000.0" MaxVersionTested="10.0.26100.0" />
+    <PackageDependency Name="Microsoft.VCLibs.140.00.UWPDesktop" MinVersion="14.0.30704.0"
+                       Publisher="CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US" />
+  </Dependencies>
+  <Resources>
+    <Resource Language="en-us" />
+  </Resources>
+  <Applications>
+    <Application Id="Workspace" Executable="Titanium.exe" uap10:RuntimeBehavior="packagedClassicApp" uap10:TrustLevel="mediumIL">
+      <uap:VisualElements DisplayName="Mercury Desktop" Description="Local notes, projects, recordings archive and Ask Mercury."
+                          Square150x150Logo="StoreAssets\Square150.png" Square44x44Logo="StoreAssets\Square44.png" BackgroundColor="transparent" />
+    </Application>
+    <Application Id="Foldwell" Executable="Titanium.Search.exe" uap10:RuntimeBehavior="packagedClassicApp" uap10:TrustLevel="mediumIL">
+      <uap:VisualElements DisplayName="Mercury Search" Description="Local desktop search and commands."
+                          Square150x150Logo="StoreAssets\Square150.png" Square44x44Logo="StoreAssets\Square44.png" BackgroundColor="transparent" />
+      <Extensions>
+        <desktop:Extension Category="windows.startupTask" Executable="Titanium.Launcher.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="TitaniumSearchStartup" Enabled="true" DisplayName="Mercury Search" />
+        </desktop:Extension>
+        <uap3:Extension Category="windows.protocol">
+          <uap3:Protocol Name="titanium-search" Parameters="&quot;%1&quot;" />
+        </uap3:Extension>
+        <uap3:Extension Category="windows.appExtension">
+          <uap3:AppExtension Name="com.microsoft.windows.copilotkeyprovider" Id="TitaniumSearch" DisplayName="Mercury Search" Description="Search this PC and your workspace" PublicFolder="Public">
+            <uap3:Properties>
+              <SingleTap MessageWParam="0">titanium-search://?state=Tap</SingleTap>
+            </uap3:Properties>
+          </uap3:AppExtension>
+        </uap3:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+    <rescap:Capability Name="unvirtualizedResources" />
+    <uap7:Capability Name="globalMediaControl" />
+    <DeviceCapability Name="radios" />
+    <DeviceCapability Name="microphone" />
+  </Capabilities>
+</Package>
