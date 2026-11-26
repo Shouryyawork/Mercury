@@ -1,35 +1,35 @@
 # Mercury
 
-### Your second brain, one keystroke away.
+**Your second brain, one keystroke away.**
 
-Mercury brings intelligent search and personal knowledge together in a native Windows experience.
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-Find applications, files and settings instantly. Organize your thoughts, record ideas, build knowledge relationships and ask local AI questions about your own information.
+Mercury combines intelligent Windows search with a local-first second brain. Find apps, files and settings with Mercury Search, then use the same workspace to organize notes and projects, transcribe recordings, and ask Qwen about your knowledge.
 
-Your knowledge stays on your device, with local AI and offline transcription.
+## Mercury Search
 
-## Screenshots
+Use **F1** to search applications and Windows settings or **F2** to find files. Open **Ask Mercury** from Search to switch between Qwen Fast and Qwen Thinking and ask about your workspace. See the [Mercury Search guide](MERCURY-SEARCH.md).
 
-![Mercury Desktop showing a synthetic field guide note beside the workspace library](docs/screenshots/mercury-desktop.png)
+## Mercury Desktop
 
-![Mercury knowledge graph connecting synthetic field guide notes and projects](docs/screenshots/mercury-graph.png)
+![Mercury Desktop showing field guide notes in a synthetic workspace](docs/screenshots/mercury-desktop-release.jpg)
 
-Screenshots use a synthetic workspace.
+![Mercury knowledge graph linking synthetic field guide notes and projects](docs/screenshots/mercury-graph.png)
 
-## Core capabilities
+The screenshots use synthetic workspace data.
 
-| Capability | What you can do |
+## What you can do
+
+| Feature | What you can do |
 | --- | --- |
-| **Mercury Search** | Launch applications and find files and Windows settings. Search learns from successful selections on your device. Clipboard history is opt-in. |
-| **Ask Mercury** | Ask Qwen about your notes and projects, with streaming Fast and Thinking modes. |
-| **Mercury Memory** | Index notes, projects and transcripts for retrieval in Ask Mercury. Continue saved conversations alongside your workspace. |
-| **Mercury Desktop** | Organize Markdown notes, projects and recordings in an integrated workspace with a split library and editor on wide windows. |
-| **Offline transcription** | Record ideas and transcribe saved speech locally with Parakeet after downloading the model. |
-| **Knowledge graph** | Browse relationships between linked notes, projects and recordings. |
-| **Freeform canvas** | Arrange content spatially on a note canvas. |
-| **Screen intelligence** | Include screen context in an Ask Mercury reply on demand. |
-| **Liquid Glass** | Use a native Windows interface with glass surfaces in Mercury Search. |
-| **Local-first architecture** | Keep workspaces on your device and run core features without a cloud subscription. |
+| **Mercury Search** | Launch applications and find files and Windows settings. Ranking adapts to successful selections on your device. Clipboard history is opt-in. |
+| **Ask Mercury** | Use Qwen Fast for quick answers or Qwen Thinking for questions that benefit from more reasoning. Both modes run locally through Ollama. |
+| **Mercury Memory** | Retrieve relevant notes, projects and transcripts in Ask Mercury. Continue saved conversations alongside your workspace. |
+| **Offline transcription** | Record ideas and transcribe saved English speech locally with Parakeet after the initial model download. |
+| **Notes and projects** | Organize Markdown notes, projects and recordings. Wider windows show the library and editor side by side. |
+| **Mercury Canvas** | Arrange note content spatially on a canvas. |
+| **Knowledge graph** | Explore links between notes, projects and recordings. |
+| **Mercury Glass** | See a live backdrop through the glass surfaces in Mercury Search. |
 
 ## Architecture
 
@@ -76,4 +76,4 @@ The packaging script uses a local code-signing certificate. Review the certifica
 
 ## Licensing
 
-Mercury’s project files are published without a project-wide open-source license. Third-party code and dependencies retain their respective terms. [Third-party notices](THIRD_PARTY_NOTICES.md)
+Mercury's original source code is available under the [MIT License](LICENSE). Third-party code, dependencies, model weights, fonts and artwork have separate terms or are outside this grant. The existing Windows installer includes Microsoft components with their own redistribution terms. The adapted Mercury Glass shader retains its upstream MIT notice. [Third-party notices](THIRD_PARTY_NOTICES.md)

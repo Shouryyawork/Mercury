@@ -6,4 +6,4 @@ Search and Desktop have separate startup paths. Search contacts Mercury Core whe
 
 Search learns from successful selections. It uses local, decayed query and prefix associations alongside words, aliases, executable names, acronyms and typos. Exact filenames remain competitive.
 
-The pill and result panel use the Mercury glass palette and sample the backdrop. Glass capture is released when Search hides. Run `Titanium.Search.exe --diagnostics` from the installation folder to open support diagnostics.
+The pill and result panel use the Mercury Glass palette and sample the backdrop. Glass capture is released when Search hides. Run `Titanium.Search.exe --diagnostics` from the installation folder to open support diagnostics.

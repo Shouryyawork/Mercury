@@ -1,6 +1,6 @@
 # Mercury Core
 
-Mercury Search and Mercury Desktop connect to one on-demand, current-user, session-scoped Windows named pipe. The broker serializes inference on one local-only Ollama endpoint. Search for apps, files, or clipboard items before starting any AI setup.
+Mercury Core coordinates local inference for Mercury Search and Mercury Desktop. Both apps connect to it through one on-demand, current-user, session-scoped Windows named pipe. The broker serializes inference on one local-only Ollama endpoint. Search for apps, files, or clipboard items before starting any AI setup.
 
 Qwen3.5-4B Q4_K_M handles generation and image analysis. The Ask Mercury composer sends `think: false` for Qwen Fast and `think: true` for Qwen Thinking. Both stream from the same model. The default keep-alive is 90 seconds and can be changed in Mercury Core settings. **Stop all AI activity** cancels Mercury requests across both apps. **Release AI memory** unloads Qwen on request. Ollama chooses GPU offload or uses its CPU backend. [Ollama thinking controls](https://docs.ollama.com/capabilities/thinking)
 
@@ -23,9 +23,9 @@ ollama pull qwen3.5:4b
 ollama pull qwen3-embedding:0.6b
 ```
 
-Both apps support the existing `TITANIUM_OLLAMA_PORT` override for another loopback port. Mercury checks that the server is in local-only mode before sending data. Assistant requests work offline once the model is installed. The local MSIX omits the separate Ollama runtime and model weights.
+Both apps support the existing `TITANIUM_OLLAMA_PORT` override for another loopback port. Mercury checks that the server is in local-only mode before sending data. Ask Mercury works offline once the model is installed. The local MSIX omits the separate Ollama runtime and model weights.
 
-Settings → Workspace → Update Database explicitly analyzes changed notes, projects and historical transcripts. Lexical retrieval can use recent notes while they are still pending indexing. Derived knowledge and conversation history stay in the existing workspace directory.
+Mercury Memory indexes notes, projects and transcripts for retrieval. Settings → Workspace → Update Database analyzes changed notes, projects and historical transcripts. Lexical retrieval can use recent notes while they are still pending indexing. Derived knowledge and conversation history stay in the existing workspace directory.
 
 ## Offline transcription
 
@@ -33,7 +33,7 @@ The separate Parakeet worker runs only when you choose **Transcribe offline**. M
 
 ## Documents and screen context
 
-Markdown and text attachments work directly. For structured PDF, DOCX and EML import, install [Docling.rs](https://github.com/docling-project/docling-rs) and set `TITANIUM_DOCLING` to the executable path, or place it at `%LOCALAPPDATA%\Foldwell\Models\Docling\docling-rs.exe`. Rich-layout and scanned PDF extraction require the corresponding local model files. Ask Mercury can also render and analyze a selected PDF page with Windows.
+Markdown and text attachments work directly. For structured PDF, DOCX and EML import, install [Docling.rs](https://github.com/docling-project/docling.rs) and set `TITANIUM_DOCLING` to the executable path, or place it at `%LOCALAPPDATA%\Foldwell\Models\Docling\docling-rs.exe`. Rich-layout and scanned PDF extraction require the corresponding local model files. Ask Mercury can also render and analyze a selected PDF page with Windows.
 
 Screen context is user-invoked and used for one reply. UI Automation runs a selected action only after user confirmation and revalidation. Model output does not invoke arbitrary commands.
 
