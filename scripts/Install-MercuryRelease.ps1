@@ -26,6 +26,11 @@ if ($PSVersionTable.PSEdition -ne 'Desktop' -or ![Environment]::Is64BitProcess -
     throw 'Run Mercury Setup in 64-bit Windows PowerShell on Windows 11 x64 (build 22000 or newer).'
 }
 
+# A launcher started from PowerShell 7 can inherit that edition's module path.
+foreach ($module in 'Microsoft.PowerShell.Utility', 'Microsoft.PowerShell.Management', 'Microsoft.PowerShell.Security', 'Appx') {
+    Import-Module (Join-Path $PSHOME "Modules\$module\$module.psd1")
+}
+
 if (!$Variant) {
     $variants = @($assetHashes.Keys)
     Write-Host 'Mercury Setup for Windows 11 x64'
