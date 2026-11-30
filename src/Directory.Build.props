@@ -1,0 +1,11 @@
+<Project>
+  <PropertyGroup>
+    <MercuryEdition Condition="'$(MercuryEdition)' == ''">Full</MercuryEdition>
+    <MercuryKeyboard Condition="'$(MercuryKeyboard)' == ''">Copilot</MercuryKeyboard>
+    <DefineConstants Condition="'$(MercuryEdition)' == 'Full'">$(DefineConstants);MERCURY_FULL</DefineConstants>
+    <DefineConstants Condition="'$(MercuryKeyboard)' == 'Copilot'">$(DefineConstants);MERCURY_COPILOT</DefineConstants>
+    <BaseIntermediateOutputPath Condition="'$(MercuryEdition)|$(MercuryKeyboard)' != 'Full|Copilot'">obj/$(MercuryEdition)/$(MercuryKeyboard)/</BaseIntermediateOutputPath>
+    <BaseOutputPath Condition="'$(MercuryEdition)|$(MercuryKeyboard)' != 'Full|Copilot'">bin/$(MercuryEdition)/$(MercuryKeyboard)/</BaseOutputPath>
+    <DefaultItemExcludes>$(DefaultItemExcludes);obj/**;bin/**</DefaultItemExcludes>
+  </PropertyGroup>
+</Project>

@@ -46,8 +46,7 @@ internal static partial class Program
             var before = desktop.TotalProcessorTime;
             Thread.Sleep(2500);
             desktop.Refresh();
-            Console.WriteLine($"METRIC {name} · private commit {desktop.PrivateMemorySize64 / 1048576d:F2} MiB · " +
-                $"working set {desktop.WorkingSet64 / 1048576d:F2} MiB · CPU {(desktop.TotalProcessorTime - before).TotalMilliseconds:F1} ms over 2.5 s");
+            Console.WriteLine($"METRIC {name} · {ProcessResources.Memory(desktop)} · CPU {(desktop.TotalProcessorTime - before).TotalMilliseconds:F1} ms over 2.5 s");
         }
     }
 
@@ -68,7 +67,7 @@ internal static partial class Program
             var before = resident.TotalProcessorTime;
             Thread.Sleep(2500);
             resident.Refresh();
-            Console.WriteLine($"METRIC settled resident working set {resident.WorkingSet64 / 1048576d:F2} MiB · private commit {resident.PrivateMemorySize64 / 1048576d:F2} MiB · CPU {(resident.TotalProcessorTime - before).TotalMilliseconds:F1} ms over 2.5 s");
+            Console.WriteLine($"METRIC settled resident {ProcessResources.Memory(resident)} · CPU {(resident.TotalProcessorTime - before).TotalMilliseconds:F1} ms over 2.5 s");
             var samples = new List<double>();
             for (var i = 0; i < 10; i++)
             {
@@ -83,7 +82,7 @@ internal static partial class Program
                 {
                     Thread.Sleep(450);
                     resident.Refresh();
-                    Console.WriteLine($"METRIC Search active working set {resident.WorkingSet64 / 1048576d:F2} MiB · private commit {resident.PrivateMemorySize64 / 1048576d:F2} MiB");
+                    Console.WriteLine($"METRIC Search active {ProcessResources.Memory(resident)}");
                 }
                 Console.WriteLine($"METRIC {(i == 0 ? "first" : "warm")} Search message to visible window {visible:F2} ms");
                 if (!LauncherActivation.Forward(suffix, Activation.Search)) throw new InvalidOperationException("Search dismissal delivery failed.");
@@ -92,9 +91,78 @@ internal static partial class Program
             }
             var warm = samples.Skip(1).Order().ToArray();
             Console.WriteLine($"METRIC warm visibility median {warm[warm.Length / 2]:F2} ms");
+            Console.WriteLine($"METRIC warm visibility maximum {warm[^1]:F2} ms");
             Check(samples.Count == 10, "Search opens and dismisses without invoking an AI operation");
         }
         finally { if (!resident.HasExited) { resident.Kill(); resident.WaitForExit(); } }
+    }
+
+    private static void SearchActivationPopup(string temp, string exe, bool baseline)
+    {
+        var root = Path.Combine(temp, "popup");
+        var suffix = TitaniumPaths.InstanceSuffix(root);
+        new SearchProfile(TitaniumPaths.SearchSettings(root)).Update(options => options with { Shortcut = "Ctrl+Alt+F9" });
+        using var resident = Process.Start(new ProcessStartInfo(Path.GetFullPath(exe))
+            { UseShellExecute = false, ArgumentList = { "--workspace", root, "--launcher", "--qa-screen" } })
+            ?? throw new IOException("Could not start isolated Search.");
+        var fixture = new Window { Title = "Activation fixture", Width = 380, Height = 160, Left = 70, Top = 100, Topmost = true };
+        GetCursorPos(out var previous);
+        try
+        {
+            fixture.Show();
+            var foreground = new WindowInteropHelper(fixture).Handle;
+            GetWindowRect(foreground, out var fixtureBounds);
+            SetCursorPos(fixtureBounds.Left + 100, fixtureBounds.Top + 80);
+            mouse_event(2, 0, 0, 0, 0);
+            mouse_event(4, 0, 0, 0, 0);
+            Pump(150);
+            WaitFor(() => WindowNamed(resident.Id, "Titanium.Search.Activation.9CA530D3." + suffix, false) != 0,
+                "Search registers its activation listener");
+            Hotkey();
+            nint hwnd = 0;
+            WaitFor(() => (hwnd = WindowNamed(resident.Id, "Mercury Search")) != 0, "Search opens");
+            var window = AutomationElement.FromHandle(hwnd);
+            var close = ByName(window, "Close Mercury Search", ControlType.Button, resident.Id);
+            var bounds = close.Current.BoundingRectangle;
+            Hotkey();
+            WaitFor(() => !IsWindowVisible(hwnd), "Search dismisses");
+            SetCursorPos((int)(bounds.Left + bounds.Width / 2), (int)(bounds.Top + bounds.Height / 2));
+            Hotkey();
+            WaitFor(() => IsWindowVisible(hwnd), "Search opens under a stationary pointer");
+            var input = ById(AutomationElement.FromHandle(hwnd), "Input");
+            WaitFor(() => input.Current.HasKeyboardFocus, "Search opens with keyboard focus");
+            SetCursorPos((int)(bounds.Left + bounds.Width / 2) + 1, (int)(bounds.Top + bounds.Height / 2));
+            var found = false;
+            for (var i = 0; i < 20; i++)
+            {
+                Pump(75);
+                EnumWindows((candidate, _) =>
+                {
+                    GetWindowThreadProcessId(candidate, out var id);
+                    if (candidate == hwnd || id != resident.Id || !IsWindowVisible(candidate)) return true;
+                    var popup = AutomationElement.FromHandle(candidate);
+                    var detail = popup.FindFirst(TreeScope.Descendants,
+                        new PropertyCondition(AutomationElement.NameProperty, "Close Search (Esc)"));
+                    found |= detail is not null || popup.Current.Name == "Close Search (Esc)";
+                    return !found;
+                }, 0);
+                if (found) break;
+            }
+            Check(found == baseline, baseline ? "Original Search displays Close Search (Esc) when activated under the pointer" :
+                "Search opens under the same pointer without the shortcut tooltip");
+        }
+        finally
+        {
+            SetCursorPos(previous.X, previous.Y);
+            if (!resident.HasExited) { resident.Kill(); resident.WaitForExit(); }
+            fixture.Close();
+        }
+
+        static void Hotkey()
+        {
+            keybd_event(0x11, 0, 0, 0); keybd_event(0x12, 0, 0, 0); keybd_event(0x78, 0, 0, 0);
+            keybd_event(0x78, 0, 2, 0); keybd_event(0x12, 0, 2, 0); keybd_event(0x11, 0, 2, 0);
+        }
     }
 
     private static void SearchPerformance(string temp, string exe, string variant, string output)
@@ -155,7 +223,7 @@ internal static partial class Program
             var time = Stopwatch.StartNew();
             Pump(2500);
             process.Refresh();
-            Console.WriteLine($"METRIC {name}: working set {process.WorkingSet64 / 1048576d:F2} MiB · private {process.PrivateMemorySize64 / 1048576d:F2} MiB · CPU {(process.TotalProcessorTime - cpu).TotalMilliseconds:F1} ms in {time.Elapsed.TotalSeconds:F2} s");
+            Console.WriteLine($"METRIC {name}: {ProcessResources.Memory(process)} · CPU {(process.TotalProcessorTime - cpu).TotalMilliseconds:F1} ms in {time.Elapsed.TotalSeconds:F2} s");
         }
         backdrop.Show();
         GetCursorPos(out var initialPointer);

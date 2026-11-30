@@ -105,7 +105,9 @@ public partial class MainWindow
         lastEditSelection = (0, 0);
         showMarkdown = false;
         ClearVisualHistory();
+#if MERCURY_FULL
         VisualBody.ShowConceptMarks([]);
+#endif
     }
 
     private void ToggleNoteSource()
@@ -118,7 +120,9 @@ public partial class MainWindow
         SetEditSurfaceVisibility(reading: false);
         RefreshNoteProjection();
         SelectNoteSource(start, length);
+#if MERCURY_FULL
         RefreshNoteConceptHighlights();
+#endif
     }
 
     private void SetEditSurfaceVisibility(bool reading)
@@ -187,7 +191,9 @@ public partial class MainWindow
         else WriteNoteSource(text);
         RefreshNoteProjection();
         SelectNoteSource(caret, focus: false);
+#if MERCURY_FULL
         RefreshNoteConceptHighlights();
+#endif
     }
 
     private void ClearVisualHistory()
@@ -236,5 +242,7 @@ public partial class MainWindow
         }
     }
 
+#if MERCURY_FULL
     private void ShowVisualConceptMarks(ConceptMark[] marks) => VisualBody.ShowConceptMarks(marks);
+#endif
 }

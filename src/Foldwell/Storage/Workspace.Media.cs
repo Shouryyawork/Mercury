@@ -185,7 +185,9 @@ internal sealed partial class Workspace
         {
             RecoveryMessages.Add($"Could not remove the transcript for a deleted recording. {ex.Message}");
         }
+#if MERCURY_FULL
         PurgeConceptSource(new ConceptSource(id, true));
+#endif
     }
 
     public (Guid Id, string Name) Attach(string source)

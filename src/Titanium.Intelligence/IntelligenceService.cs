@@ -8,7 +8,7 @@ internal sealed record IntelligenceRequest(IntelligenceOperation Operation, stri
     TextGenerationRequest? Generation = null, string? Question = null, bool Quiet = true, bool UseTools = false,
     string? Attachment = null, Guid Thread = default, Guid ReplaceTurn = default,
     bool Stream = false, string? NativeAnswer = null, string? ScreenContext = null, Guid? Project = null,
-    QwenProfile Profile = QwenProfile.Fast, int ResidencySeconds = 90,
+    QwenProfile Profile = QwenProfile.Fast, int ResidencySeconds = 30,
     bool StoreAttachmentTurn = false, string? AttachmentLabel = null, bool Interrupted = false);
 internal sealed record IntelligenceReply(string? Error = null, string[]? Models = null,
     TextGenerationResult? Generation = null, KnowledgeStatus? Database = null, KnowledgeCitation[]? Sources = null,

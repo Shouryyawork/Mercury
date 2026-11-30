@@ -67,8 +67,8 @@ internal static partial class Program
             var json = body.RootElement;
             Check(request.Method == HttpMethod.Post && json.GetProperty("model").GetString() == input.Model &&
                   json.GetProperty("messages")[1].GetProperty("content").GetString() == input.Input &&
-                  json.GetProperty("stream").GetBoolean() && json.GetProperty("keep_alive").GetString() == "90s" &&
-                  json.GetProperty("options").GetProperty("num_thread").GetInt32() is >= 4 and <= 8 &&
+                  json.GetProperty("stream").GetBoolean() && json.GetProperty("keep_alive").GetString() == "30s" &&
+                  json.GetProperty("options").GetProperty("num_thread").GetInt32() is >= 2 and <= 8 &&
                   !json.TryGetProperty("tools", out _), "Generation sends one bounded, tool-free request and keeps one model warm for follow-ups");
             return IntelligenceJson("""{"message":{"role":"assistant","content":"Mira."},"done":true,"done_reason":"length"}""");
         }));

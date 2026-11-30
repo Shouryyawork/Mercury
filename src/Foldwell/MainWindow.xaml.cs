@@ -44,13 +44,18 @@ public partial class MainWindow : Window
     private bool collectionBesideDocument;
     private double inspectorWidth = 284;
 
-    internal MainWindow(Workspace workspace, Preferences preferences, bool isolated,
-        Func<OllamaTextProvider>? createTextProvider = null)
+    internal MainWindow(Workspace workspace, Preferences preferences, bool isolated
+#if MERCURY_FULL
+        , Func<OllamaTextProvider>? createTextProvider = null
+#endif
+        )
     {
         this.workspace = workspace;
         this.preferences = preferences;
         this.isolated = isolated;
+#if MERCURY_FULL
         this.createTextProvider = createTextProvider;
+#endif
         view = preferences.View == LibraryView.Graph ? LibraryView.Grid : preferences.View;
         saveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(700) };
         saveTimer.Tick += (_, _) => { saveTimer.Stop(); TrySaveNote(showDialog: false); };
@@ -59,11 +64,15 @@ public partial class MainWindow : Window
         mediaTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
         mediaTimer.Tick += (_, _) => UpdatePlayer();
         InitializeComponent();
+#if MERCURY_FULL
         WatchKnowledgeChanges();
+#endif
         InitializeNoteMedia();
         InitializeSpatialEditor();
         InitializePlanEditor();
+#if MERCURY_FULL
         InitializeConceptReview();
+#endif
         InitializeWindowChrome();
         ready = true;
         SizeChanged += (_, _) => LayoutPanes();
@@ -77,8 +86,10 @@ public partial class MainWindow : Window
         Closing += WindowClosing;
         Closed += (_, _) =>
         {
+#if MERCURY_FULL
             StopKnowledgeWatch();
             aiJobs.Cancel();
+#endif
             saveTimer.Stop();
             searchTimer.Stop();
             mediaTimer.Stop();
@@ -121,7 +132,10 @@ public partial class MainWindow : Window
         CaptionForwardButton.Visibility = VisibleWhen(!tight);
         CaptionSearchButton.Visibility = VisibleWhen(RibbonHas("Search") && width >= 335);
         RibbonSearch.Visibility = FilesSearchButton.Visibility = VisibleWhen(RibbonHas("Search") && width < 335);
-        QuickNoteLabel.Visibility = AskMercuryLabel.Visibility = VisibleWhen(labels);
+        QuickNoteLabel.Visibility = VisibleWhen(labels);
+#if MERCURY_FULL
+        AskMercuryLabel.Visibility = VisibleWhen(labels);
+#endif
         ToggleInspectorButton.Visibility = VisibleWhen(Ui.Backlinks && width >= 405);
         DesktopMenu.Visibility = VisibleWhen(Ui.NativeMenu && width >= 760);
         WorkspaceLocationButton.MaxWidth = width >= 600 ? 205 : width >= 282 ? 132 : 50;
@@ -300,7 +314,9 @@ public partial class MainWindow : Window
             return;
         }
         var enteringPane = document?.Audio != entry.Audio;
+#if MERCURY_FULL
         if (entry != document) CloseConceptReview();
+#endif
         graphActive = false;
         ReleaseGraph();
         GraphPage.Visibility = Visibility.Collapsed;
@@ -331,7 +347,9 @@ public partial class MainWindow : Window
         if (busy || !TrySaveNote(showDialog: true))
             return false;
         var reveal = !LibraryPane.IsVisible;
+#if MERCURY_FULL
         CloseConceptReview();
+#endif
         LeaveSpatialNote();
         graphActive = false;
         ReleaseGraph();
@@ -360,7 +378,9 @@ public partial class MainWindow : Window
         var index = tabs.IndexOf(entry);
         if (index < 0) return;
         tabs.Remove(entry);
+#if MERCURY_FULL
         ForgetConceptReview(entry.Id, entry.Audio);
+#endif
         if (entry == document)
         {
             if (tabs.Count > 0) OpenDocument(tabs[Math.Clamp(index - 1, 0, tabs.Count - 1)]);
@@ -397,9 +417,13 @@ public partial class MainWindow : Window
 
     private void ResetWorkspaceUi()
     {
+#if MERCURY_FULL
         CloseConceptReview();
+#endif
+#if MERCURY_FULL
         foreach (var tab in tabs)
             ForgetConceptReview(tab.Id, tab.Audio);
+#endif
         tabs.Clear();
         graphActive = graphInspector = false;
         graphCenter = null;
@@ -444,6 +468,7 @@ public partial class MainWindow : Window
             UpdateCaptureControls();
             return;
         }
+#if MERCURY_FULL
         if (aiJobs.IsBusy)
         {
             closeAfterAi = true;
@@ -451,6 +476,7 @@ public partial class MainWindow : Window
             aiJobs.Cancel();
             return;
         }
+#endif
     }
 
     private void Run(Action action, string name)

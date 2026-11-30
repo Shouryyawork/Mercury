@@ -2,7 +2,9 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
+#if MERCURY_FULL
 using Foldwell.AI;
+#endif
 using Foldwell.Storage;
 using Foldwell.Views;
 using Microsoft.Win32;
@@ -14,16 +16,20 @@ public partial class MainWindow
     private TranscriptData? currentTranscript;
     private Guid? transcriptRecording;
     private bool loadingTranscript, transcriptDirty;
+#if MERCURY_FULL
     private Guid? transcribing;
     private sealed record SpeechResult(string Text, TranscriptSegment[] Segments);
+#endif
 
     private TranscriptData? ReadTranscript(Guid id) => workspace.ReadTranscript(id);
 
     private void LoadTranscript(Recording recording)
     {
+#if MERCURY_FULL
         TranscribeButton.Visibility = VisibleWhen(recording.State != EntryState.Trash);
         TranscribeButton.IsEnabled = transcribing is null;
         CancelTranscriptionButton.Visibility = VisibleWhen(transcribing == recording.Id);
+#endif
         if (transcriptRecording == recording.Id && transcriptDirty) return;
         loadingTranscript = true;
         try
@@ -35,13 +41,17 @@ public partial class MainWindow
             TranscriptActions.Visibility = TranscriptBox.Visibility = TranscriptPassages.Visibility = Visibility.Collapsed;
             TranscriptInfo.Text = "No saved transcript for this recording.";
             currentTranscript = ReadTranscript(recording.Id);
+#if MERCURY_FULL
             TranscribeButton.Content = currentTranscript is null ? "Transcribe offline" : "Transcribe again";
             if (transcribing == recording.Id) TranscriptInfo.Text = "Transcribing locally…";
+#endif
             if (currentTranscript is not { } transcript) return;
             TranscriptBox.Text = transcript.Text;
             TranscriptBox.IsReadOnly = recording.State == EntryState.Trash;
             TranscriptActions.Visibility = TranscriptBox.Visibility = Visibility.Visible;
+#if MERCURY_FULL
             TranscriptConceptsButton.Visibility = VisibleWhen(recording.State != EntryState.Trash);
+#endif
             TranscriptInfo.Text = transcript.Text.Length == 0 ? "No speech detected. You can edit this transcript." :
                 transcript.Edited ? "Edited transcript saved locally." : "Transcript saved locally.";
             TranscriptPassageList.Children.Clear();
@@ -60,10 +70,13 @@ public partial class MainWindow
         finally
         {
             loadingTranscript = false;
+#if MERCURY_FULL
             RefreshTranscriptConceptHighlights();
+#endif
         }
     }
 
+#if MERCURY_FULL
     private async void TranscribeClick(object sender, RoutedEventArgs e)
     {
         if (transcribing is not null || document is not { Audio: true } current || !TrySaveTranscript(showDialog: true)) return;
@@ -110,6 +123,7 @@ public partial class MainWindow
     }
 
     private void CancelTranscriptionClick(object sender, RoutedEventArgs e) => aiJobs.Cancel(AiFeature.Speech);
+#endif
 
     private void TranscriptChanged(object sender, TextChangedEventArgs e)
     {
@@ -118,7 +132,9 @@ public partial class MainWindow
         saveTimer.Stop();
         saveTimer.Start();
         TranscriptInfo.Text = "Saving transcript…";
+#if MERCURY_FULL
         QueueConceptHighlights();
+#endif
     }
 
     private bool TrySaveTranscript(bool showDialog)
@@ -154,12 +170,14 @@ public partial class MainWindow
             RecordingTranscriptHeading.BringIntoView();
             if (!TranscriptBox.IsVisible) return;
             TranscriptBox.Focus();
+#if MERCURY_FULL
             if (phrase is not null && GetConceptMatcher(ConceptText.Phrase(phrase)).Match(TranscriptBox.Text) is { Success: true } exact)
             {
                 TranscriptBox.Select(exact.Index, exact.Length);
                 var line = TranscriptBox.GetLineIndexFromCharacterIndex(exact.Index);
                 if (line >= 0) TranscriptBox.ScrollToLine(line);
             }
+#endif
         }));
     }
 

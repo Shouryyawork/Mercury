@@ -10,12 +10,6 @@ internal partial class SearchWindow
     private string? assistantRoot;
     private readonly Func<string, string, string, Task<string?>>? saveAssistantNote;
 
-    private void ShowSystemControls()
-    {
-        Dismiss(immediate: true, restoreFocus: false);
-        new SystemControlsWindow().ShowDialog();
-    }
-
     private void AskTitaniumClicked(object sender, RoutedEventArgs e) => OpenAssistant(input: Input.Text);
 
     [MethodImpl(MethodImplOptions.NoInlining)]

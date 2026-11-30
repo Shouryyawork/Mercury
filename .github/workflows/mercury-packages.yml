@@ -1,0 +1,67 @@
+name: Mercury package checks
+
+on:
+  push:
+    branches: [main, 'mercury/**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-packages:
+    runs-on: windows-2025
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: [Full, Lite]
+        keyboard: [Copilot, Universal]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.404'
+      - name: Install pinned RTK and prepare the shader
+        shell: pwsh
+        run: |
+          $rtkZip = Join-Path $env:RUNNER_TEMP 'rtk.zip'
+          $rtkFolder = Join-Path $env:RUNNER_TEMP 'rtk'
+          Invoke-WebRequest 'https://github.com/rtk-ai/rtk/releases/download/v1.2.1/rtk-x86_64-pc-windows-msvc.zip' -OutFile $rtkZip
+          if ((Get-FileHash $rtkZip -Algorithm SHA256).Hash -ne '08671cb746e779c50dc530eec0114a7cd6cbbd1ea4f66c98dd9f0572f5f96c43') {
+            throw 'Unexpected RTK archive hash.'
+          }
+          Expand-Archive $rtkZip $rtkFolder
+          $rtk = Get-ChildItem $rtkFolder -Filter rtk.exe -Recurse | Select-Object -First 1
+          if (!$rtk) { throw 'RTK executable not found.' }
+          $rtk.DirectoryName | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+          $kit = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\fxc.exe" |
+            Where-Object { Test-Path (Join-Path $_.DirectoryName 'makeappx.exe') } |
+            Sort-Object { [version]$_.Directory.Parent.Name } -Descending | Select-Object -First 1
+          if (!$kit) { throw 'Windows SDK with FXC and MakeAppx not found.' }
+          "MERCURY_SDK_BIN=$($kit.DirectoryName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          & $kit.FullName /nologo /T ps_3_0 /E main /Fo src/Titanium.Search/Search/GlassLens.ps src/Titanium.Search/Search/GlassLens.hlsl
+          if ($LASTEXITCODE) { throw 'Search shader compilation failed.' }
+      - name: Run storage and inference protocol checks
+        if: matrix.edition == 'Full' && matrix.keyboard == 'Copilot'
+        shell: pwsh
+        run: |
+          rtk dotnet build tests/Foldwell.Checks/Foldwell.Checks.csproj -c Release
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $checks = 'tests/Foldwell.Checks/bin/Release/net10.0-windows10.0.19041.0/Foldwell.Checks.dll'
+          rtk bypass dotnet $checks
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          rtk bypass dotnet $checks --intelligence
+          exit $LASTEXITCODE
+      - name: Build and inspect the MSIX
+        shell: pwsh
+        env:
+          MERCURY_EDITION: ${{ matrix.edition }}
+          MERCURY_KEYBOARD: ${{ matrix.keyboard }}
+        run: |
+          ./scripts/Build-MercuryVariants.ps1 -MakeAppx "$env:MERCURY_SDK_BIN\makeappx.exe" -OutputDirectory artifacts/ci -Edition $env:MERCURY_EDITION -Keyboard $env:MERCURY_KEYBOARD
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Mercury-${{ matrix.edition }}-${{ matrix.keyboard }}-unsigned
+          path: artifacts/ci/*-private-store-draft.msix
+          if-no-files-found: error

@@ -29,12 +29,26 @@ internal static class IntelligenceChannel
     {
         var marker = StopMarker();
         var started = ReadMarker(marker);
-        return new Timer(_ =>
+        var directory = Path.GetDirectoryName(marker)!;
+        Directory.CreateDirectory(directory);
+        var watcher = new FileSystemWatcher(directory, Path.GetFileName(marker))
+        {
+            NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite
+        };
+        watcher.Changed += (_, _) => Check();
+        watcher.Created += (_, _) => Check();
+        watcher.Renamed += (_, _) => Check();
+        watcher.Error += (_, _) => Check();
+        watcher.EnableRaisingEvents = true;
+        Check();
+        return watcher;
+
+        void Check()
         {
             if (ReadMarker(marker) == started) return;
-            try { work.Cancel(); }
+            try { _ = work.CancelAsync(); }
             catch (ObjectDisposedException) { }
-        }, null, 150, 150);
+        }
     }
 
     private static string? ReadMarker(string path)
@@ -118,12 +132,14 @@ internal static class IntelligenceChannel
         var port = 11434;
         if (int.TryParse(Environment.GetEnvironmentVariable("TITANIUM_OLLAMA_PORT"), out var configured) &&
             configured is > 0 and <= 65535) port = configured;
-        using var service = new IntelligenceService(new OllamaTextProvider(port));
-        ListenAsync(name, service, TimeSpan.FromMinutes(2)).GetAwaiter().GetResult();
+        var provider = new OllamaTextProvider(port);
+        using var service = new IntelligenceService(provider);
+        ListenAsync(name, service, provider.BrokerIdle, idlePolicy: () => provider.BrokerIdle).GetAwaiter().GetResult();
         return 0;
     }
 
-    internal static async Task ListenAsync(string name, IntelligenceService service, TimeSpan idle, CancellationToken token = default)
+    internal static async Task ListenAsync(string name, IntelligenceService service, TimeSpan idle, CancellationToken token = default,
+        Func<TimeSpan>? idlePolicy = null)
     {
         var active = new List<Task>();
         try
@@ -132,16 +148,16 @@ internal static class IntelligenceChannel
             {
                 active.RemoveAll(work => work.IsCompleted);
                 using var waiting = CancellationTokenSource.CreateLinkedTokenSource(token);
-                if (active.Count == 0) waiting.CancelAfter(idle);
                 var pipe = new NamedPipeServerStream(name, PipeDirection.InOut, NamedPipeServerStream.MaxAllowedServerInstances, PipeTransmissionMode.Byte,
                     PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
                 try
                 {
                     var connection = pipe.WaitForConnectionAsync(waiting.Token);
-                    if (active.Count > 0 && await Task.WhenAny(active.Append(connection)).ConfigureAwait(false) != connection)
+                    while (active.Count > 0 && await Task.WhenAny(active.Append(connection)).ConfigureAwait(false) != connection)
                     {
-                        waiting.CancelAfter(idle);
+                        active.RemoveAll(work => work.IsCompleted);
                     }
+                    if (active.Count == 0 && !connection.IsCompleted) waiting.CancelAfter(idlePolicy?.Invoke() ?? idle);
                     await connection.ConfigureAwait(false);
                     active.Add(HandleAsync(pipe, service, token));
                 }

@@ -37,7 +37,9 @@ public partial class MainWindow
         if (!Ui.Graph || busy || !TrySaveNote(showDialog: true))
             return;
         var reveal = !graphActive;
+#if MERCURY_FULL
         CloseConceptReview();
+#endif
         LeaveSpatialNote();
         graphActive = true;
         graphCenter = center;
@@ -95,11 +97,13 @@ public partial class MainWindow
             (center is not null || state == EntryState.Active && !workspace.ProjectIsArchived(project));
         var notes = workspace.Notes.Values.Where(file => Included(file.Info.State, file.Info.ProjectId)).ToArray();
         var recordings = workspace.Recordings.Values.Where(file => Included(file.State, file.ProjectId)).ToArray();
+#if MERCURY_FULL
         var transcripts = recordings.Select(file => ReadOptionalConceptDocument(new ConceptSource(file.Id, true)))
             .OfType<ConceptDocument>().ToArray();
         ConceptState catalog;
         try { catalog = workspace.Concepts; }
         catch (Exception ex) when (IsExpected(ex)) { catalog = ConceptState.Empty; Status(ex.Message, error: true); }
+#endif
 
         var candidates = new Dictionary<GraphTarget, (GraphNode Node, string?[] Search)>();
         var edges = new HashSet<GraphEdge>();
@@ -116,16 +120,29 @@ public partial class MainWindow
             if (project is Guid key) Connect(target, new GraphTarget(GraphNodeKind.Project, key), GraphEdgeKind.Context);
         }
 
+#if !MERCURY_FULL
+        foreach (var recording in recordings)
+        {
+            try
+            {
+                if (ReadTranscript(recording.Id) is { } transcript)
+                    Add(new(GraphNodeKind.Transcript, recording.Id), recording.Title, workspace.ProjectLabel(recording.ProjectId), transcript.Text);
+            }
+            catch (Exception error) when (IsExpected(error)) { Status(error.Message, error: true); }
+        }
+#endif
         foreach (var file in notes) Add(new(GraphNodeKind.Note, file.Info.Id), file.Info.Title, Place(file.Info),
             Knowledge.DocumentText(file), string.Join(" ", file.Info.Tags));
         foreach (var project in workspace.Projects.Values.Where(project => !workspace.ProjectIsTrashed(project.Id) &&
                      (center is not null || !project.Archived)))
             Add(new(GraphNodeKind.Project, project.Id), project.Name, "Workspace project", project.Description);
         foreach (var recording in recordings) Add(new(GraphNodeKind.Recording, recording.Id), recording.Title, workspace.ProjectLabel(recording.ProjectId));
+#if MERCURY_FULL
         foreach (var transcript in transcripts) Add(new(GraphNodeKind.Transcript, transcript.Source.Id),
             transcript.Title, workspace.ProjectLabel(transcript.Project), transcript.Text);
         foreach (var concept in catalog.Definitions) Add(new(GraphNodeKind.Concept, concept.Id), concept.Label,
             "Approved phrase", string.Join(" ", concept.Aliases));
+#endif
 
         foreach (var file in notes)
         {
@@ -144,6 +161,7 @@ public partial class MainWindow
             Connect(target, new GraphTarget(GraphNodeKind.Transcript, recording.Id), GraphEdgeKind.Context);
         }
 
+#if MERCURY_FULL
         var sourceDocuments = notes.Select(NoteConceptDocument).Concat(transcripts).ToArray();
         foreach (var link in ConceptConnections(catalog, sourceDocuments, GraphSuggested.IsChecked == true))
             Connect(new GraphTarget(link.Source.Transcript ? GraphNodeKind.Transcript : GraphNodeKind.Note, link.Source.Id),
@@ -154,6 +172,7 @@ public partial class MainWindow
                     ConceptConnectionKind.Exact => GraphEdgeKind.Exact,
                     _ => GraphEdgeKind.Suggested
                 });
+#endif
 
         HashSet<GraphTarget>? neighborhood = null;
         if (center is not null)
@@ -187,9 +206,15 @@ public partial class MainWindow
         {
             case GraphNodeKind.Note: OpenDocument(new Document(target.Id, false)); break;
             case GraphNodeKind.Recording: OpenDocument(new Document(target.Id, true)); break;
+#if MERCURY_FULL
             case GraphNodeKind.Transcript: OpenConceptSource(new ConceptSource(target.Id, true)); break;
+#else
+            case GraphNodeKind.Transcript: OpenRecordingTranscript(target.Id); break;
+#endif
             case GraphNodeKind.Project: NavigateScope(Scope.Project, target.Id); break;
+#if MERCURY_FULL
             case GraphNodeKind.Concept: ShowConceptDetails(target.Id); break;
+#endif
         }
     }
 }

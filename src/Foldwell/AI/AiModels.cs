@@ -6,11 +6,6 @@ using Foldwell.Storage;
 
 namespace Foldwell.AI;
 
-internal sealed record AiPreferences(bool ConceptSuggestions = false, bool Fast = false)
-{
-    public string Mode => Fast ? "fast" : "quiet";
-}
-
 internal sealed record ModelAsset(string Name, long Bytes, string Sha256, string? Url = null);
 internal sealed record ModelSpec(string Title, string Folder, string Worker, string License, ModelAsset[] Files, ModelAsset? Archive = null)
 {

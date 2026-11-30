@@ -8,6 +8,7 @@ public partial class MainWindow
 {
     internal string SearchWorkspaceRoot => workspace.Root;
 
+#if MERCURY_FULL
     internal WorkspaceReply SaveAssistantNote(string title, string body, Guid? project = null)
     {
         if (busy || !TrySaveNote(showDialog: false))
@@ -17,13 +18,16 @@ public partial class MainWindow
         if (LibraryPane.IsVisible) RefreshLibrary();
         return new(true);
     }
+#endif
 
     internal WorkspaceReply ExecuteSearchRequest(WorkspaceRequest request)
     {
         if (busy || !TrySaveNote(showDialog: true))
             return new(false, "Finish the current edit before opening this item.");
         if (SettingsHost.IsVisible || separateSettings is not null) CloseSettings();
+#if MERCURY_FULL
         CloseNoteAssistant(returnFocus: false);
+#endif
         if (request is { Operation: WorkspaceOperation.Create } create)
         {
             if (create.Kind == SearchKind.Note)

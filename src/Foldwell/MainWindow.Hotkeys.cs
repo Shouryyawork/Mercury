@@ -113,6 +113,7 @@ public partial class MainWindow
     private void Shortcut(object sender, KeyEventArgs e)
     {
         if (capturingHotkey is not null) return;
+#if MERCURY_FULL
         if (NoteAssistantHost.IsVisible)
         {
             if (e.Key == Key.Escape && e.OriginalSource is not ComboBox { IsDropDownOpen: true })
@@ -122,6 +123,7 @@ public partial class MainWindow
             }
             return;
         }
+#endif
         if (SettingsHost.IsVisible)
         {
             if (e.Key == Key.Escape && e.OriginalSource is not ComboBox { IsDropDownOpen: true })

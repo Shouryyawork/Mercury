@@ -144,7 +144,7 @@ public partial class MainWindow
         int[] seconds = [0, 30, 90, 180, 600];
         var selected = Array.IndexOf(seconds, options.ResidencySeconds);
         SettingRow(body, "Keep Qwen loaded", "Search and Desktop reuse a warm model between replies.",
-            SettingChoice("Qwen residency", residency, residency[selected < 0 ? 2 : selected],
+            SettingChoice("Qwen residency", residency, residency[selected < 0 ? 1 : selected],
                 value => SaveOptions(options with { ResidencySeconds = seconds[Array.IndexOf(residency, value)] })));
 
         var details = SettingHint("Checking the local runtime…");

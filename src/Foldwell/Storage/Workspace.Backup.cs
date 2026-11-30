@@ -67,7 +67,9 @@ internal sealed partial class Workspace
 
             using (var restored = new Workspace(staging, recover: false))
             {
+#if MERCURY_FULL
                 _ = restored.Concepts;
+#endif
                 foreach (var recording in restored.Recordings.Values)
                     if (recording.State != EntryState.Trash && !File.Exists(restored.AudioPath(recording.Id)))
                         throw new InvalidDataException($"The backup is missing the WAV for “{recording.Title}”.");

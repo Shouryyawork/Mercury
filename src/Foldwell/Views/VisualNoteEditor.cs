@@ -26,11 +26,13 @@ public sealed partial class VisualNoteEditor : RichTextBox
     public VisualNoteEditor()
     {
         IsUndoEnabled = false;
+#if MERCURY_FULL
         Loaded += (_, _) => InvalidateConceptAdorner();
         Unloaded += (_, _) => DetachConceptAdorner();
         SizeChanged += (_, _) => InvalidateConceptAdorner();
         IsVisibleChanged += (_, _) => InvalidateConceptAdorner();
         AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler((_, _) => InvalidateConceptAdorner()));
+#endif
     }
 
     internal event Action<SourceEdit>? MarkdownChanged;
@@ -126,7 +128,9 @@ public sealed partial class VisualNoteEditor : RichTextBox
             extraReturns = CarriageReturns(markdown);
             map = next;
             Document = document;
+#if MERCURY_FULL
             InvalidateConceptAdorner();
+#endif
         }
         finally { projecting = false; }
 
@@ -191,7 +195,9 @@ public sealed partial class VisualNoteEditor : RichTextBox
                 throw new InvalidOperationException("Wrapping a note changed its source text.");
             map = wrapped;
             SelectSource(selection.Start, selection.Length);
+#if MERCURY_FULL
             InvalidateConceptAdorner();
+#endif
         }
         finally { projecting = false; }
     }
@@ -228,7 +234,9 @@ public sealed partial class VisualNoteEditor : RichTextBox
         var originalEdit = new SourceEdit(first, Markdown[first..last], inserted);
         Markdown = string.Concat(Markdown.AsSpan(0, first), inserted, Markdown.AsSpan(last));
         extraReturns = CarriageReturns(Markdown);
+#if MERCURY_FULL
         ShowConceptMarks([]);
+#endif
         MarkdownChanged?.Invoke(originalEdit);
     }
 

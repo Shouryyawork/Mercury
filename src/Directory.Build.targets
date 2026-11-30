@@ -1,0 +1,15 @@
+<Project>
+  <Target Name="ValidateMercuryVariant" BeforeTargets="PrepareForBuild">
+    <Error Condition="'$(MercuryEdition)' != 'Full' and '$(MercuryEdition)' != 'Lite'" Text="MercuryEdition must be Full or Lite." />
+    <Error Condition="'$(MercuryKeyboard)' != 'Copilot' and '$(MercuryKeyboard)' != 'Universal'" Text="MercuryKeyboard must be Copilot or Universal." />
+  </Target>
+
+  <Target Name="GenerateMercuryLiteMarkup" BeforeTargets="MarkupCompilePass1" Condition="'$(MercuryEdition)' == 'Lite' and '@(MercuryEditionPage)' != ''">
+    <Exec Command="pwsh -NoProfile -NonInteractive -File &quot;$(MSBuildThisFileDirectory)../scripts/Build-LiteMarkup.ps1&quot; -InputFile &quot;%(MercuryEditionPage.Identity)&quot; -OutputFile &quot;$(IntermediateOutputPath)edition/%(MercuryEditionPage.Identity)&quot;" />
+    <ItemGroup>
+      <Page Include="$(IntermediateOutputPath)edition/%(MercuryEditionPage.Identity)">
+        <Link>%(MercuryEditionPage.Identity)</Link>
+      </Page>
+    </ItemGroup>
+  </Target>
+</Project>

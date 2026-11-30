@@ -25,6 +25,8 @@ internal static partial class Program
                 case ["--launcher-checks", var path]: LauncherChecks(temp, path); break;
                 case ["--search-performance", var path, var variant, var output]: SearchPerformance(temp, path, variant, output); break;
                 case ["--search-activation", var path]: SearchActivationOnly(temp, path); break;
+                case ["--search-activation-popup", var path, var variant]:
+                    SearchActivationPopup(temp, path, variant == "baseline"); break;
                 case ["--desktop-resources", var path]: DesktopResources(temp, path); break;
                 case ["--search-surfaces", var shots]: SearchSurfaceChecks(temp, Path.GetFullPath(shots)); break;
                 case ["--assistant-desktop", var driver, var output]: AssistantDesktop(temp, driver, output); break;
@@ -45,6 +47,10 @@ internal static partial class Program
                 case ["--live-intelligence", var broker, var runtime]: LiveIntelligenceChecks(temp, broker, runtime).GetAwaiter().GetResult(); break;
                 case ["--live-mercury", var broker, var workspacePath]: LiveMercuryRelease(temp, broker, workspacePath).GetAwaiter().GetResult(); break;
                 case ["--mercury-reconnect", var broker]: MercuryReconnect(broker).GetAwaiter().GetResult(); break;
+                case ["--edition-ai-resources", var exe, var variant]:
+                    EditionInferenceResources(temp, exe, variant == "baseline").GetAwaiter().GetResult();
+                    break;
+                case ["--installed-edition-ai"]: InstalledEditionInference(temp).GetAwaiter().GetResult(); break;
                 case ["--mercury-glass", var shots]: MercuryGlassChecks(temp, Path.GetFullPath(shots)); break;
                 case ["--mercury-recording", var audio, var worker, var shots]: MercuryRecordingChecks(temp, audio, worker, Path.GetFullPath(shots)); break;
                 case ["--note-assistant", var shots]: NoteAssistantChecks(temp, Path.GetFullPath(shots)); break;

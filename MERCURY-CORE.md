@@ -1,8 +1,10 @@
-# Mercury Core
+# Mercury Core in Full
 
 Mercury Core coordinates local inference for Mercury Search and Mercury Desktop. Both apps connect to it through one on-demand, current-user, session-scoped Windows named pipe. The broker serializes inference on one local-only Ollama endpoint. Search for apps, files, or clipboard items before starting any AI setup.
 
-Qwen3.5-4B Q4_K_M handles generation and image analysis. The Ask Mercury composer sends `think: false` for Qwen Fast and `think: true` for Qwen Thinking. Both stream from the same model. The default keep-alive is 90 seconds and can be changed in Mercury Core settings. **Stop all AI activity** cancels Mercury requests across both apps. **Release AI memory** unloads Qwen on request. Ollama chooses GPU offload or uses its CPU backend. [Ollama thinking controls](https://docs.ollama.com/capabilities/thinking)
+Qwen3.5-4B Q4_K_M handles generation and image analysis. The Ask Mercury composer sends `think: false` for Qwen Fast and `think: true` for Qwen Thinking. Both stream from the same model. Default model residency is 30 seconds. Mercury Core settings preserve previously saved preferences. **Stop all AI activity** cancels Mercury requests across both apps. **Release AI memory** unloads Qwen on request. Mercury checks for GPU offload before sending a Qwen prompt. [Ollama thinking controls](https://docs.ollama.com/capabilities/thinking)
+
+When Mercury starts Ollama, it allows one loaded model and one inference request at a time. The broker exits after at least 45 seconds of inactivity, extended as needed to honor the configured model residency. This shuts down the managed Ollama process and its children. Ollama servers started outside the current Mercury broker follow their own process lifecycle.
 
 ## Set up local inference
 
@@ -12,7 +14,7 @@ Install the Windows build of Ollama. **Reconnect Ollama** in Mercury Core can st
 $env:OLLAMA_HOST = '127.0.0.1:11434'
 $env:OLLAMA_NO_CLOUD = '1'
 $env:OLLAMA_NUM_PARALLEL = '1'
-$env:OLLAMA_MAX_LOADED_MODELS = '2'
+$env:OLLAMA_MAX_LOADED_MODELS = '1'
 ollama serve
 ```
 

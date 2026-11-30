@@ -3,7 +3,9 @@ using System.IO;
 using System.Windows;
 using System.Windows.Threading;
 using Foldwell.Storage;
+#if MERCURY_FULL
 using Titanium.Intelligence;
+#endif
 
 namespace Foldwell.Search;
 
@@ -13,12 +15,16 @@ internal static class SearchEntryPoint
     private static void Main(string[] args)
     {
         var entry = Stopwatch.GetTimestamp();
+#if MERCURY_FULL
         if (args is ["--intelligence-broker"]) { RunIntelligenceBroker(); return; }
+#endif
         SearchApp.RunSearch(entry);
     }
 
+#if MERCURY_FULL
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     private static void RunIntelligenceBroker() => Environment.ExitCode = IntelligenceChannel.RunBroker();
+#endif
 }
 
 public partial class SearchApp : Application
@@ -59,8 +65,11 @@ public partial class SearchApp : Application
         if (uri is not null && (!Uri.TryCreate(uri, UriKind.Absolute, out var address) ||
             address.Host.Length != 0 || !address.Query.Equals("?state=Tap", StringComparison.OrdinalIgnoreCase)))
         { Shutdown(); return; }
-        var action = uri is not null ? Activation.Copilot : args.Contains("--assistant") ? Activation.Assistant : args.Contains("--settings") ? Activation.Settings :
+        var action = uri is not null ? Activation.Copilot : args.Contains("--settings") ? Activation.Settings :
             args.Contains("--diagnostics") ? Activation.Diagnostics : args.Contains("--launcher") ? Activation.Standby : Activation.Search;
+#if MERCURY_FULL
+        if (uri is null && args.Contains("--assistant")) action = Activation.Assistant;
+#endif
 
         instance = new Mutex(true, @"Local\Titanium.Search." + suffix, out var first);
         if (!first)
@@ -114,8 +123,11 @@ public partial class SearchApp : Application
         if (search is not null) return search;
         var start = Stopwatch.GetTimestamp();
         search = new SearchWindow(profile!, ExecuteWorkspace, ExecuteLauncher, CurrentWorkspace,
-            () => !SystemParameters.ClientAreaAnimation || reducedMotion, () => { }, qaScreen,
-            () => isolatedPath ?? ReadPreferences().Workspace ?? TitaniumPaths.DefaultWorkspace, SaveAssistantNote);
+            () => !SystemParameters.ClientAreaAnimation || reducedMotion, () => { }, qaScreen
+#if MERCURY_FULL
+            , () => isolatedPath ?? ReadPreferences().Workspace ?? TitaniumPaths.DefaultWorkspace, SaveAssistantNote
+#endif
+            );
         SearchDiagnostics.Stage("WPF Search controls", start);
         return search;
     }
@@ -143,7 +155,9 @@ public partial class SearchApp : Application
         switch (action)
         {
             case Activation.Assistant:
+#if MERCURY_FULL
                 _ = OpenAssistantAsync();
+#endif
                 break;
             case Activation.Settings:
             case Activation.Diagnostics:
@@ -159,11 +173,13 @@ public partial class SearchApp : Application
         }
     }
 
+#if MERCURY_FULL
     private async Task OpenAssistantAsync()
     {
         await PreparePreferences();
         if (!exiting) PrepareSearch().OpenAssistant();
     }
+#endif
 
     private async Task WarmSearch(SearchWindow window)
     {
@@ -190,11 +206,13 @@ public partial class SearchApp : Application
     private Task<WorkspaceReply> Send(WorkspaceRequest request) => WorkspaceChannel.Send(suffix, isolatedPath, request, true,
         message => SearchDiagnostics.Log("Information", "Workspace IPC", message));
 
+#if MERCURY_FULL
     private async Task<string?> SaveAssistantNote(string root, string title, string body)
     {
         var reply = await Send(new(WorkspaceOperation.SaveAssistantNote, Title: title, Body: body, Workspace: root));
         return reply.Success ? null : reply.Message ?? "Mercury Notes could not save the reply.";
     }
+#endif
 
     private async Task<ToolResult> ExecuteWorkspace(ToolRequest action)
     {

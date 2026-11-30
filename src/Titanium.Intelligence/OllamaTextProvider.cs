@@ -1,16 +1,19 @@
 using System.Net;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Net.NetworkInformation;
 using System.Net.Http.Json;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Microsoft.Win32.SafeHandles;
 
 namespace Titanium.Intelligence;
 
 internal enum QwenProfile { Fast, Thinking }
 internal enum IntelligenceStage { Queued, Retrieving, Preparing, Connecting, Loading, Evaluating, Thinking, Generating, ReadingDocument, ReadingImage, Finalizing }
 internal sealed record TextGenerationRequest(string Model, string Instructions, string Input, bool Quiet,
-    bool Structured = false, string? Image = null, QwenProfile Profile = QwenProfile.Fast, int ResidencySeconds = 90);
+    bool Structured = false, string? Image = null, QwenProfile Profile = QwenProfile.Fast, int ResidencySeconds = 30);
 internal sealed record InferenceMetrics(string Runtime, string Model, double TotalMs, double LoadMs,
     int InputTokens, int OutputTokens, double GenerationMs, double? WorkerRamMiB = null,
     double? FirstTextMs = null, double? PeakWorkerRamMiB = null);
@@ -46,6 +49,11 @@ internal sealed class OllamaTextProvider : IInferenceProvider, IEmbeddingProvide
     private readonly HttpClient http;
     private readonly int? runtimePort;
     private readonly SemaphoreSlim runtimeStart = new(1, 1);
+    private SafeFileHandle? runtimeJob;
+    private Process? ownedRuntime;
+    private int lastResidency;
+
+    internal TimeSpan BrokerIdle => TimeSpan.FromSeconds(Math.Max(45, Volatile.Read(ref lastResidency) + 5));
 
     public OllamaTextProvider(int port = 11434) : this(new SocketsHttpHandler
     {
@@ -101,7 +109,9 @@ internal sealed class OllamaTextProvider : IInferenceProvider, IEmbeddingProvide
         var thinking = request.Profile == QwenProfile.Thinking && !request.Structured;
         if (thinking && !model.Capabilities.Contains("thinking"))
             throw new IOException("This local Ollama model does not advertise thinking support. Check Mercury Core settings.");
-        var keepAlive = $"{Math.Clamp(request.ResidencySeconds, 0, 600)}s";
+        var residency = Math.Clamp(request.ResidencySeconds, 0, 600);
+        Volatile.Write(ref lastResidency, residency);
+        var keepAlive = $"{residency}s";
         var options = new Dictionary<string, object>
         {
             ["num_ctx"] = 8192,
@@ -111,9 +121,10 @@ internal sealed class OllamaTextProvider : IInferenceProvider, IEmbeddingProvide
             ["top_k"] = 20,
             ["presence_penalty"] = thinking ? 1.5 : 0.0
         };
-        options["num_thread"] = Math.Clamp(Environment.ProcessorCount / 2, 4, 8);
+        options["num_thread"] = Math.Clamp(Environment.ProcessorCount / 2, 2, request.Quiet ? 4 : 8);
         var warmup = 0d;
-        if (!await IsLoadedAsync(request.Model, cancellation).ConfigureAwait(false))
+        var loaded = await FindLoadedAsync(request.Model, cancellation).ConfigureAwait(false);
+        if (loaded is null)
         {
             if (progress is not null) await progress(IntelligenceStage.Loading).ConfigureAwait(false);
             var preload = await SendAsync<ChatResponse>(HttpMethod.Post, "api/chat",
@@ -121,6 +132,13 @@ internal sealed class OllamaTextProvider : IInferenceProvider, IEmbeddingProvide
                     stream = false, options },
                 StartupTimeout, cancellation).ConfigureAwait(false);
             warmup = preload.Load / 1e6;
+            if (runtimePort is not null)
+                loaded = await FindLoadedAsync(request.Model, cancellation).ConfigureAwait(false);
+        }
+        if (runtimePort is not null && loaded is not { GpuSize: > 0 })
+        {
+            await UnloadAsync(request.Model, cancellation).ConfigureAwait(false);
+            throw new IOException("Ollama could not load Qwen on a supported GPU. Free GPU memory or check the graphics driver.");
         }
         if (progress is not null) await progress(IntelligenceStage.Evaluating).ConfigureAwait(false);
         var instructions = thinking ? request.Instructions +
@@ -230,8 +248,9 @@ internal sealed class OllamaTextProvider : IInferenceProvider, IEmbeddingProvide
         }
     }
 
-    private async Task<bool> IsLoadedAsync(string model, CancellationToken token) =>
-        (await LoadedAsync(token).ConfigureAwait(false)).Any(row => string.Equals(row.Name ?? row.Model, model, StringComparison.OrdinalIgnoreCase));
+    private async Task<RunningModel?> FindLoadedAsync(string model, CancellationToken token) =>
+        (await LoadedAsync(token).ConfigureAwait(false)).FirstOrDefault(row =>
+            string.Equals(row.Name ?? row.Model, model, StringComparison.OrdinalIgnoreCase));
 
     private async Task<RunningModel[]> LoadedAsync(CancellationToken token) =>
         (await SendAsync<RunningList>(HttpMethod.Get, "api/ps", null, MetadataTimeout, token).ConfigureAwait(false)).Models ?? [];
@@ -272,7 +291,8 @@ internal sealed class OllamaTextProvider : IInferenceProvider, IEmbeddingProvide
         var loaded = await LoadedAsync(token).ConfigureAwait(false);
         foreach (var name in loaded.Select(row => row.Name ?? row.Model).Distinct(StringComparer.OrdinalIgnoreCase))
         {
-            if (name != model && !(model == IntelligenceService.PrimaryModel && name == IntelligenceService.LegacyModel)) continue;
+            if (!string.Equals(name, model, StringComparison.OrdinalIgnoreCase) &&
+                !(model == IntelligenceService.PrimaryModel && string.Equals(name, IntelligenceService.LegacyModel, StringComparison.OrdinalIgnoreCase))) continue;
             await SendAsync<ChatResponse>(HttpMethod.Post, "api/chat", new { model = name, keep_alive = 0 },
                 MetadataTimeout, token).ConfigureAwait(false);
         }
@@ -368,27 +388,51 @@ internal sealed class OllamaTextProvider : IInferenceProvider, IEmbeddingProvide
         start.Environment["OLLAMA_HOST"] = $"127.0.0.1:{port}";
         start.Environment["OLLAMA_NO_CLOUD"] = "1";
         start.Environment["OLLAMA_NUM_PARALLEL"] = "1";
-        start.Environment["OLLAMA_MAX_LOADED_MODELS"] = "2";
+        start.Environment["OLLAMA_MAX_LOADED_MODELS"] = "1";
         var models = Path.Combine(local, "Foldwell", "Models", "Ollama");
         if (Directory.Exists(models)) start.Environment["OLLAMA_MODELS"] = models;
         token.ThrowIfCancellationRequested();
-        using var process = Process.Start(start) ?? throw new IOException("Could not start the local Ollama runtime.");
-        using var output = process.StandardOutput;
-        using var errors = process.StandardError;
-        _ = DrainStartupOutputAsync(output.BaseStream);
-        _ = DrainStartupOutputAsync(errors.BaseStream);
-        var startup = Stopwatch.StartNew();
-        while (startup.Elapsed < TimeSpan.FromSeconds(32))
+        CloseOwnedRuntime();
+        var job = NativeJob.Create();
+        Process? process = null;
+        try
         {
-            await Task.Delay(250, token).ConfigureAwait(false);
-            try { return await ReadCloudStatus(token).ConfigureAwait(false); }
-            catch (IOException error) when (error.InnerException is OperationCanceledException or
-                HttpRequestException { HttpRequestError: HttpRequestError.ConnectionError })
+            process = Process.Start(start) ?? throw new IOException("Could not start the local Ollama runtime.");
+            if (!NativeJob.AssignProcessToJobObject(job, process.SafeHandle))
             {
-                if (process.HasExited) throw new IOException($"Local Ollama exited during startup (code {process.ExitCode}).", error);
+                var code = Marshal.GetLastWin32Error();
+                if (!process.HasExited) process.Kill(entireProcessTree: true);
+                throw new Win32Exception(code, "Mercury could not manage the local Ollama process lifetime.");
+            }
+            _ = DrainStartupOutputAsync(process.StandardOutput.BaseStream);
+            _ = DrainStartupOutputAsync(process.StandardError.BaseStream);
+            var startup = Stopwatch.StartNew();
+            while (startup.Elapsed < TimeSpan.FromSeconds(32))
+            {
+                await Task.Delay(150, token).ConfigureAwait(false);
+                if (process.HasExited) throw new IOException($"Local Ollama exited during startup (code {process.ExitCode}).");
+                try
+                {
+                    var status = await ReadCloudStatus(token).ConfigureAwait(false);
+                    if (process.HasExited || status.Cloud?.Disabled != true)
+                        throw new IOException("The Mercury-managed Ollama runtime could not confirm local-only startup.");
+                    ownedRuntime = process;
+                    runtimeJob = job;
+                    return status;
+                }
+                catch (IOException error) when (error.InnerException is OperationCanceledException or
+                    HttpRequestException { HttpRequestError: HttpRequestError.ConnectionError }) { }
+            }
+            throw new IOException("Local Ollama started but did not accept connections. Check Mercury Core settings.");
+        }
+        finally
+        {
+            if (runtimeJob != job)
+            {
+                job.Dispose();
+                process?.Dispose();
             }
         }
-        throw new IOException("Local Ollama started but did not accept connections. Check Mercury Core settings.");
     }
 
     private static async Task DrainStartupOutputAsync(Stream stream)
@@ -433,7 +477,23 @@ internal sealed class OllamaTextProvider : IInferenceProvider, IEmbeddingProvide
         }
     }
 
-    public void Dispose() { http.Dispose(); runtimeStart.Dispose(); }
+    private void CloseOwnedRuntime()
+    {
+        runtimeJob?.Dispose();
+        runtimeJob = null;
+        if (ownedRuntime is not { } process) return;
+        process.StandardOutput.Dispose();
+        process.StandardError.Dispose();
+        process.Dispose();
+        ownedRuntime = null;
+    }
+
+    public void Dispose()
+    {
+        CloseOwnedRuntime();
+        http.Dispose();
+        runtimeStart.Dispose();
+    }
 
     private sealed record CloudStatusResponse(CloudSettings? Cloud);
     private sealed record EmbeddingResponse(float[][]? Embeddings);

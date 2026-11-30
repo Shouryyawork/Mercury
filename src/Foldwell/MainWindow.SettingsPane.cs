@@ -142,7 +142,9 @@ public partial class MainWindow
         {
             ("Appearance", AppearanceSettings), ("Interface", InterfaceSettings), ("Hotkeys", HotkeySettings),
             ("Core plugins", CoreSettings), ("Workspace", WorkspaceSettings), ("Recording", RecordingSettings), ("Playback", PlaybackSettings),
+#if MERCURY_FULL
             ("Mercury Core", LocalAiSettings),
+#endif
             ("Search", SearchSection)
         };
         Button? first = null;
@@ -342,7 +344,9 @@ public partial class MainWindow
     {
         SettingRow(body, "Workspace location", workspace.Root,
             SettingButton("Open folder", () => Run(() => ShellOpen(workspace.Root), "Open workspace folder")));
+#if MERCURY_FULL
         AddKnowledgeSetting(body);
+#endif
         void ActionRow(string label, string description, string button, Action action) =>
             SettingRow(body, label, description, SettingButton(button, () => { CloseSettings(); action(); }));
         ActionRow("Switch workspace", "Open an existing workspace or an empty local folder.", "Choose folder", SwitchWorkspace);

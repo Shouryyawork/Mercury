@@ -138,7 +138,9 @@ public partial class MainWindow
     {
         RebuildTree();
         RefreshLibrary();
+#if MERCURY_FULL
         RefreshConceptHighlights();
+#endif
         if (graphActive) RefreshGraph();
     }
 

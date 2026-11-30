@@ -329,7 +329,9 @@ public partial class MainWindow
             var project = selectedProject is Guid id ? workspace.Projects.GetValueOrDefault(id) : null;
             LibraryTitle.Text = WorkspaceSectionTitle;
             UpdateWorkspaceLocation();
+#if MERCURY_FULL
             ProjectAssistantButton.Visibility = VisibleWhen(!collectionBesideDocument && scope is (Scope.Project or Scope.Folder) && project is not null);
+#endif
             LibraryDescription.Text = scope switch
             {
                 Scope.All => "",

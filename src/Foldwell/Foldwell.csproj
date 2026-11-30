@@ -9,8 +9,8 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets/Mercury.ico</ApplicationIcon>
     <Version>3.1.0</Version>
-    <FileVersion>3.1.0.12</FileVersion>
-    <InformationalVersion>3.1.0.12</InformationalVersion>
+    <FileVersion>3.1.0.13</FileVersion>
+    <InformationalVersion>3.1.0.13</InformationalVersion>
     <AssemblyName>Titanium</AssemblyName>
     <RootNamespace>Foldwell</RootNamespace>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -18,6 +18,8 @@
     <Description>Mercury Desktop local workspace</Description>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <NuGetLockFilePath Condition="'$(RuntimeIdentifier)' == 'win-x64'">packages.win-x64.lock.json</NuGetLockFilePath>
+    <NuGetLockFilePath Condition="'$(MercuryEdition)' == 'Lite'">packages.lite.lock.json</NuGetLockFilePath>
+    <NuGetLockFilePath Condition="'$(MercuryEdition)' == 'Lite' and '$(RuntimeIdentifier)' == 'win-x64'">packages.lite.win-x64.lock.json</NuGetLockFilePath>
     <DefaultItemExcludes>$(DefaultItemExcludes);**/*.tmp</DefaultItemExcludes>
   </PropertyGroup>
   <ItemGroup>
@@ -27,14 +29,19 @@
     <PackageReference Include="NAudio.Wasapi" Version="2.3.0" />
     <ProjectReference Include="../Titanium.Search/Titanium.Search.csproj" Aliases="MercurySearch" />
     <ProjectReference Include="../Titanium.Core/Titanium.Core.csproj" />
-    <ProjectReference Include="../Titanium.Intelligence/Titanium.Intelligence.csproj" />
-    <Using Include="Titanium.Intelligence" />
+    <ProjectReference Include="../Titanium.Intelligence/Titanium.Intelligence.csproj" Condition="'$(MercuryEdition)' == 'Full'" />
+    <Using Include="Titanium.Intelligence" Condition="'$(MercuryEdition)' == 'Full'" />
     <Resource Include="Assets/Mercury.ico" />
     <Resource Include="Assets/Mercury.png" />
     <InternalsVisibleTo Include="Foldwell.Checks" />
     <FoldwellRustSource Include="../Foldwell.Layout/src/*.rs" />
     <Content Include="../Foldwell.Layout/target/release/foldwell_layout.dll" Link="foldwell_layout.dll"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true"/>
+  </ItemGroup>
+  <ItemGroup Condition="'$(MercuryEdition)' == 'Lite'">
+    <MercuryEditionPage Include="MainWindow.xaml;Views/Styles.xaml" />
+    <Compile Remove="AI/**/*.cs;MainWindow.Ai.cs;MainWindow.Intelligence.cs;MainWindow.NoteAssistant.cs;MainWindow.Concepts.cs;MainWindow.ConceptReview.cs;Views/ConceptReviewPane.xaml.cs;Views/NoteAssistantPane.xaml.cs;Views/ConceptTextBox.cs;Views/VisualNoteEditor.Concepts.cs;Storage/Workspace.Concepts.cs;Views/ScreenGuidanceWindow.cs;Views/ScreenTarget.cs" />
+    <Page Remove="MainWindow.xaml;Views/Styles.xaml;Views/ConceptReviewPane.xaml;Views/NoteAssistantPane.xaml" />
   </ItemGroup>
   <Target Name="BuildSpatialLayout" BeforeTargets="PrepareForBuild" Condition="'$(DesignTimeBuild)' != 'true'"
           Inputs="../Foldwell.Layout/Cargo.toml;../Foldwell.Layout/Cargo.lock;@(FoldwellRustSource)"

@@ -92,7 +92,9 @@ public partial class MainWindow
                 if (VisualBody.IsVisible) RefreshNoteProjection();
             }
             Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, new Action(RefreshWikiSuggestions));
+#if MERCURY_FULL
             QueueConceptHighlights();
+#endif
         }
     }
 
@@ -167,7 +169,9 @@ public partial class MainWindow
         if (!value && (reading || loadingEditor))
             SelectNoteSource(lastEditSelection.Start, lastEditSelection.Length, focus: false);
         UpdateEditorMetadata();
+#if MERCURY_FULL
         RefreshNoteConceptHighlights();
+#endif
         RefreshNoteComposeTools();
     }
 
@@ -285,15 +289,21 @@ public partial class MainWindow
         var info = editorNote.Info;
         var actions = new List<(string, Action)>();
         var editing = ReadViewer.Visibility != Visibility.Visible;
+#if MERCURY_FULL
         var showConcepts = VisibleConceptReviewSource() is { } source && (editing || HasVisibleNoteConcepts(source));
+#endif
         var editable = info.State != EntryState.Trash;
         var primary = new List<(string, Action)>();
         if (editable && editing)
             primary.Add((showMarkdown ? "Visual editor" : "Markdown source", ToggleNoteSource));
+#if MERCURY_FULL
         if (showConcepts)
             primary.Add((editing ? "Review concepts" : "View concepts", OpenConceptReview));
+#endif
         if (editable) primary.Add(("Edit tags…", EditNoteTags));
+#if MERCURY_FULL
         if (editable) primary.Add(("Ask AI", OpenNoteAssistant));
+#endif
         if (info.State == EntryState.Trash)
         {
             actions.Add(("Restore note", () => RestoreNote(info.Id)));

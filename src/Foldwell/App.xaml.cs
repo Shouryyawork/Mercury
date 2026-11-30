@@ -13,7 +13,9 @@ internal static class WorkspaceEntryPoint
     [STAThread]
     private static void Main(string[] args)
     {
+#if MERCURY_FULL
         if (args is [IntelligenceChannel.BrokerArgument]) { Environment.ExitCode = IntelligenceChannel.RunBroker(); return; }
+#endif
         new App().Run();
     }
 }
@@ -22,7 +24,9 @@ public partial class App : Application
 {
     internal static string SettingsFolder => TitaniumPaths.SettingsFolder;
     internal static string DefaultWorkspace => TitaniumPaths.DefaultWorkspace;
+#if MERCURY_FULL
     internal static string AiFolder { get; private set; } = SettingsFolder;
+#endif
     private static string PreferencesPath => TitaniumPaths.PreferencesPath;
     private readonly CancellationTokenSource channel = new();
     private Mutex? instance;
@@ -84,6 +88,7 @@ public partial class App : Application
             return await Dispatcher.InvokeAsync(() =>
             {
                 if (request.Operation == WorkspaceOperation.Activate) return new WorkspaceReply(OpenWorkspace() is not null);
+#if MERCURY_FULL
                 if (request.Operation == WorkspaceOperation.SaveAssistantNote)
                 {
                     if (request.Title is not { Length: > 0 and <= 160 } title ||
@@ -97,6 +102,7 @@ public partial class App : Application
                     workspace.CreateNote(title, body, null, null);
                     return new(true);
                 }
+#endif
                 var valid = request switch
                 {
                     { Operation: WorkspaceOperation.Open, Kind: SearchKind.Note or SearchKind.Project or SearchKind.Recording } => request.Id != Guid.Empty,
@@ -171,7 +177,9 @@ public partial class App : Application
             try
             {
                 workspace = new Workspace(path);
+#if MERCURY_FULL
                 if (isolatedPath is not null) AiFolder = Path.Combine(workspace.Root, ".ai-test");
+#endif
                 if (isolatedPath is null && !string.Equals(path, preferences.Workspace, StringComparison.OrdinalIgnoreCase))
                 {
                     preferences = preferences with { Workspace = workspace.Root };

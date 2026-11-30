@@ -42,11 +42,13 @@ public partial class MainWindow
     {
         if (busy)
             return false;
+#if MERCURY_FULL
         if (aiJobs.IsBusy)
         {
             Status("Finish or cancel the local AI job first.");
             return false;
         }
+#endif
         return TrySaveNote(showDialog: true);
     }
 
@@ -76,7 +78,9 @@ public partial class MainWindow
         CancelWebPreviews();
         workspace.Dispose();
         workspace = next;
+#if MERCURY_FULL
         WatchKnowledgeChanges();
+#endif
         preferences = changed;
         linkCache.Clear();
         ResetWorkspaceUi();

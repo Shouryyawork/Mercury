@@ -53,7 +53,10 @@ public partial class MainWindow
 
     private void UpdateNavigationButtons()
     {
-        var available = !SettingsHost.IsVisible && separateSettings is null && !NoteAssistantHost.IsVisible;
+        var available = !SettingsHost.IsVisible && separateSettings is null;
+#if MERCURY_FULL
+        available = available && !NoteAssistantHost.IsVisible;
+#endif
         var back = available && HistoryIndex(-1) >= 0;
         var forward = available && HistoryIndex(1) >= 0;
         CaptionBackButton.IsEnabled = BackMenuItem.IsEnabled = back;
@@ -89,8 +92,10 @@ public partial class MainWindow
             ("Inbox", () => NavigateScope(Scope.Inbox)),
             ("Favorites", () => NavigateScope(Scope.Favorites)),
             ("Recordings", () => NavigateScope(Scope.History)),
+#if MERCURY_FULL
             ("Ask Mercury", OpenDesktopAssistant),
             ("Note intelligence", OpenNoteAssistant),
+#endif
             ("Archive", () => NavigateScope(Scope.Archive)),
             ("Trash", () => NavigateScope(Scope.Trash))
         };

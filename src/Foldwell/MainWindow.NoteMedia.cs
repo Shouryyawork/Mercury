@@ -190,7 +190,9 @@ public partial class MainWindow
         noteBitmaps.Clear();
         ClearImageSelection();
         pressedMedia = null;
+#if MERCURY_FULL
         markedPreview = null;
+#endif
         ReadViewer.Document = new FlowDocument();
         reprojectingNote = true;
         try { VisualBody.LoadMarkdown(""); }
@@ -583,7 +585,9 @@ public partial class MainWindow
                     .Any(item => item.Card is WebPreviewCard { ToolTip: string address } && address == url))
                 {
                     RefreshNoteProjection();
+#if MERCURY_FULL
                     RefreshNoteConceptHighlights();
+#endif
                 }
             }
         }

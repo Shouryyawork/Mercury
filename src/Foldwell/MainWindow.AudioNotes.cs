@@ -127,7 +127,11 @@ public partial class MainWindow
                 {
                     var source = document;
                     if (!ReferenceEquals(workspace, origin) || busy || source != new Document(note.Info.Id, false)) return;
-                    if (IsLoaded && !closeAfterAi && workspace == origin && document == source)
+                    if (IsLoaded && workspace == origin && document == source
+#if MERCURY_FULL
+                        && !closeAfterAi
+#endif
+                        )
                         OpenRecordingTranscript(recordingId);
                 };
                 actions.Children.Add(transcript);

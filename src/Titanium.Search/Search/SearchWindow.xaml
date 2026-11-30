@@ -127,21 +127,21 @@
                 </TextBox>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                 <Image x:Name="SuggestionIcon" Width="23" Height="23" Margin="0,0,8,0" Visibility="Collapsed"/>
-                <Button Width="30" Height="32" Padding="0" Style="{StaticResource PanelButton}" Click="AskTitaniumClicked"
-                        ToolTip="Ask Mercury (Ctrl+Enter)" AutomationProperties.Name="Open Ask Mercury">
+                <Button x:Uid="MercuryFullOnly" Width="30" Height="32" Padding="0" Style="{StaticResource PanelButton}" Click="AskTitaniumClicked"
+                        AutomationProperties.AcceleratorKey="Ctrl+Enter" AutomationProperties.Name="Open Ask Mercury">
                     <Path Width="17" Height="17" Stretch="Uniform" Stroke="{DynamicResource SearchText}" StrokeThickness="1.5"
                           StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                           Data="{DynamicResource AskGlyph}"/>
                 </Button>
                 <Button Width="30" Height="32" Padding="0" Style="{StaticResource PanelButton}" Click="CloseSearchClicked"
-                        ToolTip="Close Search (Esc)" AutomationProperties.Name="Close Mercury Search">
+                        AutomationProperties.AcceleratorKey="Esc" AutomationProperties.Name="Close Mercury Search">
                     <Path Width="11" Height="11" Stretch="Uniform" Stroke="{DynamicResource SearchMuted}" StrokeThickness="1.5"
                           StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="{DynamicResource CloseGlyph}"/>
                 </Button>
                 </StackPanel>
             </Grid>
             <Border Width="25" Background="Transparent" HorizontalAlignment="Left" Cursor="SizeAll"
-                    ToolTip="Drag to move Mercury Search" MouseLeftButtonDown="DragSearch"/>
+                    AutomationProperties.Name="Drag to move Mercury Search" MouseLeftButtonDown="DragSearch"/>
         </Grid>
             <Border x:Name="ResultPanel" Visibility="Collapsed" Margin="0,9,0,0" CornerRadius="22" Width="450"
                     HorizontalAlignment="Center" SizeChanged="ResultPanelSizeChanged" ClipToBounds="True">
@@ -173,8 +173,8 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <Button Style="{StaticResource PanelButton}" Click="AskTitaniumClicked"
-                            ToolTip="Ask Mercury (Ctrl+Enter)" AutomationProperties.Name="Ask Mercury"
+                    <Button x:Uid="MercuryFullOnly" Style="{StaticResource PanelButton}" Click="AskTitaniumClicked"
+                            AutomationProperties.Name="Ask Mercury"
                             AutomationProperties.AcceleratorKey="Ctrl+Enter"
                             Visibility="{Binding Visibility, ElementName=Navigation}" Height="44" HorizontalContentAlignment="Stretch">
                         <Grid>

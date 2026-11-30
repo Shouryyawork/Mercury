@@ -1,6 +1,11 @@
 # Sign a copy of Titanium's local draft. Trust and installation are separate steps.
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$DraftPackage, [Parameter(Mandatory)][string]$SignTool)
+param(
+    [Parameter(Mandatory)][string]$DraftPackage,
+    [Parameter(Mandatory)][string]$SignTool,
+    [ValidateSet('Full','Lite')][string]$Edition = 'Full',
+    [ValidateSet('Copilot','Universal')][string]$Keyboard = 'Copilot'
+)
 
 $ErrorActionPreference = 'Stop'
 $draft = Get-Item -LiteralPath $DraftPackage
@@ -17,14 +22,13 @@ try {
     try { $manifest = [xml]$reader.ReadToEnd() } finally { $reader.Dispose() }
 } finally { $archive.Dispose() }
 $identity = $manifest.Package.Identity
-$provider = $manifest.Package.Applications.Application | Where-Object {
-    $_.Executable -ceq 'Titanium.Search.exe' -and
-    $_.Extensions.Extension.AppExtension.Name -ceq 'com.microsoft.windows.copilotkeyprovider'
-}
+$search = $manifest.Package.Applications.Application | Where-Object Executable -CEQ 'Titanium.Search.exe'
+$provider = $search.Extensions.Extension | Where-Object Category -CEQ 'windows.appExtension'
 $workspace = $manifest.Package.Applications.Application | Where-Object { $_.Executable -ceq 'Titanium.exe' }
 if ($identity.Name -cne 'Foldwell.LocalDraft' -or $identity.Publisher -cne 'CN=Foldwell Local Draft' -or
-    !$provider -or !$workspace) {
-    throw 'Expected a Titanium local draft containing the Copilot provider.'
+    !$search -or !$workspace -or [bool]$provider -ne ($Keyboard -eq 'Copilot') -or
+    ($provider -and $provider.AppExtension.Name -cne 'com.microsoft.windows.copilotkeyprovider')) {
+    throw 'The draft identity or activation manifest does not match the selected Mercury preset.'
 }
 $name = 'Titanium local Copilot package signing'
 $cert = Get-ChildItem Cert:\CurrentUser\My |
@@ -38,7 +42,7 @@ if (!$cert) {
         -KeyUsage DigitalSignature -KeyExportPolicy NonExportable -NotAfter (Get-Date).AddYears(2) `
         -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3','2.5.29.19={critical}{text}ca=0')
 }
-$base = Join-Path $draft.DirectoryName ("Mercury-" + $identity.Version + "-local-copilot")
+$base = Join-Path $draft.DirectoryName "Mercury-$Edition-$Keyboard-Setup"
 $package = "$base.msix"
 if ($draft.FullName -ieq $package) { throw 'Select the unsigned draft as the input.' }
 $stage = "$base-$([Guid]::NewGuid().ToString('N')).msix"
@@ -52,5 +56,6 @@ try {
 } finally {
     if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage }
 }
-$null = Export-Certificate -Cert $cert -FilePath "$base.cer" -Type CERT -Force
-[pscustomobject]@{ Package=$package; PublicCertificate="$base.cer"; Thumbprint=$cert.Thumbprint }
+$publicCertificate = Join-Path $draft.DirectoryName 'Mercury-Local-Signing.cer'
+$null = Export-Certificate -Cert $cert -FilePath $publicCertificate -Type CERT -Force
+[pscustomobject]@{ Package=$package; PublicCertificate=$publicCertificate; Thumbprint=$cert.Thumbprint; Version=$identity.Version }

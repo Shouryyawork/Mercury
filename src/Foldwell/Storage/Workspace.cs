@@ -1,4 +1,6 @@
 using System.IO;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Foldwell.Audio;
@@ -12,7 +14,7 @@ internal sealed partial class Workspace : IDisposable
     private readonly Dictionary<Guid, Project> projects = new();
     private readonly Dictionary<Guid, Folder> folders = new();
     private readonly Dictionary<Guid, NoteFile> notes = new();
-    private readonly Dictionary<Guid, string> savedNoteText = new();
+    private readonly Dictionary<Guid, byte[]> savedNoteHashes = new();
     private readonly Dictionary<Guid, JsonNode> unavailableCanvases = new();
     private readonly Dictionary<Guid, Recording> recordings = new();
     private readonly Dictionary<string, string> savedObjectText = new(StringComparer.OrdinalIgnoreCase);
@@ -76,7 +78,7 @@ internal sealed partial class Workspace : IDisposable
                 if (file.Info.Tags is null)
                     throw new InvalidDataException($"Invalid tags in {Path.GetFileName(path)}.");
                 notes.Add(file.Info.Id, file);
-                savedNoteText.Add(file.Info.Id, text);
+                savedNoteHashes.Add(file.Info.Id, NoteHash(text));
                 if (unavailableCanvas is not null)
                 {
                     unavailableCanvases.Add(file.Info.Id, unavailableCanvas);
@@ -257,7 +259,7 @@ internal sealed partial class Workspace : IDisposable
         }
         ValidatePlacement(file.Info.ProjectId, file.Info.FolderId);
         var path = NotePath(file.Info.Id);
-        var existing = savedNoteText.ContainsKey(file.Info.Id);
+        var existing = savedNoteHashes.ContainsKey(file.Info.Id);
         if (existing) RequireUnchangedNote(file.Info.Id, path);
         var previous = notes.GetValueOrDefault(file.Info.Id)?.Info;
         var title = LocalFiles.CleanTitle(file.Info.Title, "Untitled note");
@@ -291,13 +293,15 @@ internal sealed partial class Workspace : IDisposable
         return updated;
     }
 
+    private static byte[] NoteHash(string text) => SHA256.HashData(MemoryMarshal.AsBytes(text.AsSpan()));
+
     private void RequireUnchangedNote(Guid id, string path)
     {
         LocalFiles.RequirePlainPath(Path.GetDirectoryName(path)!);
         if (!File.Exists(path))
             throw new IOException("This note changed outside Mercury. Export your draft before reopening the workspace.");
         LocalFiles.RequirePlainPath(path);
-        if (File.ReadAllText(path) != savedNoteText[id])
+        if (!NoteHash(File.ReadAllText(path)).AsSpan().SequenceEqual(savedNoteHashes[id]))
             throw new IOException("This note changed outside Mercury. Export your draft before reopening the workspace.");
     }
 
@@ -315,7 +319,7 @@ internal sealed partial class Workspace : IDisposable
         var text = $"---\n{json}\n---\n{file.Body}";
         LocalFiles.WriteText(path, text, replace: existing);
         notes[file.Info.Id] = file;
-        savedNoteText[file.Info.Id] = text;
+        savedNoteHashes[file.Info.Id] = NoteHash(text);
     }
 
     public void PurgeNote(Guid id)
@@ -326,10 +330,12 @@ internal sealed partial class Workspace : IDisposable
         RequireUnchangedNote(id, path);
         File.Delete(path);
         notes.Remove(id);
-        savedNoteText.Remove(id);
+        savedNoteHashes.Remove(id);
         unavailableCanvases.Remove(id);
         InvalidateLinkLookup();
+#if MERCURY_FULL
         PurgeConceptSource(new ConceptSource(id, false));
+#endif
     }
 
     public Project SaveProject(Project project)

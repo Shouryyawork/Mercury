@@ -29,7 +29,7 @@
                             <TextBlock x:Name="QuickNoteLabel" Text="New note" Margin="6,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
-                    <Button x:Name="CaptionAskMercury" Style="{StaticResource ToolbarAction}" Click="AskMercuryClick"
+                    <Button x:Uid="MercuryFullOnly" x:Name="CaptionAskMercury" Style="{StaticResource ToolbarAction}" Click="AskMercuryClick"
                             ToolTip="Ask Mercury" AutomationProperties.Name="Ask Mercury">
                         <StackPanel Orientation="Horizontal">
                             <Path Style="{StaticResource CaptionGlyph}" Data="{StaticResource ConversationGlyph}"/>
@@ -61,7 +61,7 @@
                       VerticalAlignment="Center" AutomationProperties.Name="Application menu">
                     <MenuItem Header="_File" Style="{StaticResource MenuBarHeader}">
                         <MenuItem Header="New note" Click="NewNoteClick"/>
-                        <MenuItem Header="Ask Mercury" Click="AskMercuryClick"/>
+                        <MenuItem x:Uid="MercuryFullOnly" Header="Ask Mercury" Click="AskMercuryClick"/>
                         <MenuItem Header="Settings" Click="SettingsClick"/>
                         <MenuItem Header="Open workspace folder" Click="WorkspaceFolderClick"/>
                     </MenuItem>
@@ -112,7 +112,7 @@
                         <Button x:Name="CompactSettings" Style="{StaticResource ToolbarIcon}" ToolTip="Settings" AutomationProperties.Name="Settings" Click="SettingsClick">
                             <Grid>
                                 <Path Style="{StaticResource Glyph}" Data="{StaticResource SettingsGlyph}" Margin="0"/>
-                                <Ellipse x:Name="CompactKnowledgeBadge" Fill="{DynamicResource Accent}" Width="6" Height="6"
+                                <Ellipse x:Uid="MercuryFullOnly" x:Name="CompactKnowledgeBadge" Fill="{DynamicResource Accent}" Width="6" Height="6"
                                          HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-3,-4,0" Visibility="Collapsed"/>
                             </Grid>
                         </Button>
@@ -124,7 +124,7 @@
                         <Button x:Name="RibbonGraph" Style="{StaticResource ToolbarIcon}" ToolTip="Graph view" AutomationProperties.Name="Open graph" Click="RibbonGraphClick">
                             <Path Style="{StaticResource Glyph}" Data="{StaticResource GraphGlyph}" Margin="0"/>
                         </Button>
-                        <Button Style="{StaticResource ToolbarIcon}" ToolTip="AI" AutomationProperties.Name="Open note intelligence" Click="NoteAssistantClick">
+                        <Button x:Uid="MercuryFullOnly" Style="{StaticResource ToolbarIcon}" ToolTip="AI" AutomationProperties.Name="Open note intelligence" Click="NoteAssistantClick">
                             <Path Style="{StaticResource Glyph}" Data="{StaticResource AiGlyph}" Margin="0"/>
                         </Button>
                     </StackPanel>
@@ -149,7 +149,7 @@
                                     ToolTip="Settings" AutomationProperties.Name="Settings" Click="SettingsClick">
                                 <Grid>
                                     <Path Style="{StaticResource Glyph}" Data="{StaticResource SettingsGlyph}" Width="15" Height="15" Margin="0"/>
-                                    <Ellipse x:Name="ExpandedKnowledgeBadge" Fill="{DynamicResource Accent}" Width="6" Height="6"
+                                    <Ellipse x:Uid="MercuryFullOnly" x:Name="ExpandedKnowledgeBadge" Fill="{DynamicResource Accent}" Width="6" Height="6"
                                              HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-3,-4,0" Visibility="Collapsed"/>
                                 </Grid>
                             </Button>
@@ -165,7 +165,7 @@
                             <Button x:Name="FavoritesNav" Style="{StaticResource Nav}" Click="ScopeClick" CommandParameter="Favorites"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource Glyph}" Data="{StaticResource StarGlyph}"/><TextBlock Text="Favorites" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/></StackPanel></Button>
                             <Button x:Name="GraphNav" Style="{StaticResource Nav}" Click="RibbonGraphClick" AutomationProperties.Name="Open graph"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource Glyph}" Data="{StaticResource GraphGlyph}"/><TextBlock Text="Graph" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/></StackPanel></Button>
                             <Button x:Name="ArchiveAudioNav" Style="{StaticResource Nav}" Click="ScopeClick" CommandParameter="History"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource Glyph}" Data="{StaticResource RecordingsGlyph}"/><TextBlock Text="Recordings" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/></StackPanel></Button>
-                            <Button Style="{StaticResource Nav}" Click="NoteAssistantClick" AutomationProperties.Name="Open note intelligence" AutomationProperties.AutomationId="OpenNoteAssistant"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource Glyph}" Data="{StaticResource AiGlyph}"/><TextBlock Text="Note intelligence" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/></StackPanel></Button>
+                            <Button x:Uid="MercuryFullOnly" Style="{StaticResource Nav}" Click="NoteAssistantClick" AutomationProperties.Name="Open note intelligence" AutomationProperties.AutomationId="OpenNoteAssistant"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource Glyph}" Data="{StaticResource AiGlyph}"/><TextBlock Text="Note intelligence" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/></StackPanel></Button>
                             <Border Height="1" Background="{DynamicResource Line}" Margin="8,12,8,8"/>
                             <DockPanel Margin="0,0,0,3">
                                 <Button x:Name="NewProjectButton" DockPanel.Dock="Right" Style="{StaticResource ToolbarIcon}"
@@ -211,7 +211,7 @@
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                     <StackPanel>
                         <DockPanel LastChildFill="True">
-                            <Button x:Name="ProjectAssistantButton" DockPanel.Dock="Right" Style="{StaticResource Ghost}" Content="Ask about project"
+                            <Button x:Uid="MercuryFullOnly" x:Name="ProjectAssistantButton" DockPanel.Dock="Right" Style="{StaticResource Ghost}" Content="Ask about project"
                                     Click="AskMercuryClick" Visibility="Collapsed" VerticalAlignment="Center"/>
                             <TextBlock x:Name="LibraryTitle" Style="{StaticResource PageTitle}" Text="All notes" TextTrimming="CharacterEllipsis" AutomationProperties.HeadingLevel="Level1"/>
                         </DockPanel>
@@ -328,7 +328,7 @@
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                                 <Button x:Name="FitGraphButton" Style="{StaticResource Ghost}" Content="Fit" ToolTip="Fit graph (Home)" Click="FitGraphClick"/>
                                 <Button x:Name="GraphOptionsButton" Style="{StaticResource Ghost}" Content="Filters" Click="GraphOptionsClick"/>
-                                <Button Style="{StaticResource Ghost}" Content="Concepts" Click="ManageConceptsClick"/>
+                                <Button x:Uid="MercuryFullOnly" Style="{StaticResource Ghost}" Content="Concepts" Click="ManageConceptsClick"/>
                             </StackPanel>
                             <TextBlock x:Name="GraphTitle" VerticalAlignment="Center" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Text="Knowledge graph"/>
                         </DockPanel>
@@ -336,8 +336,8 @@
                     <WrapPanel x:Name="GraphFilterBar" Grid.Row="1" Margin="12,6" Visibility="Collapsed">
                         <TextBox x:Name="GraphSearch" Width="175" MaxLength="200" AutomationProperties.Name="Search graph" ToolTip="Search graph" TextChanged="GraphFiltersChanged" Margin="0,0,10,3"/>
                         <CheckBox x:Name="GraphOrphans" IsChecked="True" Content="Include unlinked items" Checked="GraphFiltersChanged" Unchecked="GraphFiltersChanged" Margin="0,0,10,3"/>
-                        <CheckBox x:Name="GraphSuggested" Content="Show AI suggestions" Checked="GraphFiltersChanged" Unchecked="GraphFiltersChanged"/>
-                        <TextBlock Style="{StaticResource MutedText}" Text="A diamond marks a concept. Dotted lines show AI suggestions."
+                        <CheckBox x:Uid="MercuryFullOnly" x:Name="GraphSuggested" Content="Show AI suggestions" Checked="GraphFiltersChanged" Unchecked="GraphFiltersChanged"/>
+                        <TextBlock x:Uid="MercuryFullOnly" Style="{StaticResource MutedText}" Text="A diamond marks a concept. Dotted lines show AI suggestions."
                                    TextWrapping="Wrap" Margin="8,0,0,3" VerticalAlignment="Center"/>
                     </WrapPanel>
                     <ContentControl x:Name="GraphHost" Grid.Row="2" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" IsTabStop="False"/>
@@ -469,7 +469,7 @@
                             </ListBox>
                         </Border>
                     </Popup>
-                    <ContentControl x:Name="ConceptNoteHost" Grid.Row="4" Visibility="Collapsed" Focusable="False"/>
+                    <ContentControl x:Uid="MercuryFullOnly" x:Name="ConceptNoteHost" Grid.Row="4" Visibility="Collapsed" Focusable="False"/>
                     <DockPanel Grid.Row="5" MinHeight="27" Margin="0,5,0,0">
                         <Button x:Name="NoteZoomButton" DockPanel.Dock="Right" Style="{StaticResource Ghost}" Content="100%"
                                 Click="NoteZoomClick" MinHeight="26" MinWidth="50" Padding="5,0" Visibility="Collapsed" ToolTip="Canvas zoom and fit"/>
@@ -494,12 +494,12 @@
                             <TextBlock x:Name="RecordingTranscriptHeading" Text="Transcript" Style="{StaticResource SectionTitle}" Margin="0,0,0,6"/>
                             <TextBlock x:Name="TranscriptInfo" Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,0,0,7"/>
                             <WrapPanel Margin="0,0,0,8">
-                                <Button x:Name="TranscribeButton" Style="{StaticResource Primary}" Content="Transcribe offline" Click="TranscribeClick" Margin="0,0,6,4"/>
-                                <Button x:Name="CancelTranscriptionButton" Style="{StaticResource Ghost}" Content="Cancel transcription" Click="CancelTranscriptionClick"
+                                <Button x:Uid="MercuryFullOnly" x:Name="TranscribeButton" Style="{StaticResource Primary}" Content="Transcribe offline" Click="TranscribeClick" Margin="0,0,6,4"/>
+                                <Button x:Uid="MercuryFullOnly" x:Name="CancelTranscriptionButton" Style="{StaticResource Ghost}" Content="Cancel transcription" Click="CancelTranscriptionClick"
                                         Margin="0,0,6,4" Visibility="Collapsed"/>
                                 <WrapPanel x:Name="TranscriptActions" Visibility="Collapsed">
                                     <Button x:Name="TranscriptActionsButton" Style="{StaticResource Ghost}" Content="Transcript actions" Click="TranscriptActionsClick" Margin="0,0,6,4"/>
-                                    <Button x:Name="TranscriptConceptsButton" Style="{StaticResource Segment}" Content="Concepts" Click="ReviewConceptsClick" Margin="0,0,0,4"/>
+                                    <Button x:Uid="MercuryFullOnly" x:Name="TranscriptConceptsButton" Style="{StaticResource Segment}" Content="Concepts" Click="ReviewConceptsClick" Margin="0,0,0,4"/>
                                 </WrapPanel>
                             </WrapPanel>
                             <AdornerDecorator>
@@ -508,7 +508,7 @@
                                     MinHeight="130" MaxHeight="380" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"
                                     TextChanged="TranscriptChanged" AutomationProperties.Name="Transcript editor"/>
                             </AdornerDecorator>
-                            <ContentControl x:Name="ConceptTranscriptHost" Visibility="Collapsed" Focusable="False"/>
+                            <ContentControl x:Uid="MercuryFullOnly" x:Name="ConceptTranscriptHost" Visibility="Collapsed" Focusable="False"/>
                             <Expander x:Name="TranscriptPassages" Visibility="Collapsed" Margin="0,7,0,0" Header="Jump to audio (approximate passage times)">
                                 <ScrollViewer MaxHeight="200" VerticalScrollBarVisibility="Auto">
                                     <StackPanel x:Name="TranscriptPassageList"/>
@@ -557,7 +557,7 @@
 
         <ContentControl x:Name="SettingsHost" Grid.RowSpan="4" Panel.ZIndex="8" Visibility="Collapsed"
                         HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" KeyboardNavigation.TabNavigation="Cycle"/>
-        <ContentControl x:Name="NoteAssistantHost" Grid.RowSpan="4" Panel.ZIndex="8" Visibility="Collapsed"
+        <ContentControl x:Uid="MercuryFullOnly" x:Name="NoteAssistantHost" Grid.RowSpan="4" Panel.ZIndex="8" Visibility="Collapsed"
                         HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" KeyboardNavigation.TabNavigation="Cycle"/>
         <Border x:Name="PlayerDock" Grid.Row="2" Visibility="Collapsed" Background="{DynamicResource ToolbarMaterial}" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="9,4">
             <Grid>
@@ -594,7 +594,7 @@
         </Border>
         <Border x:Name="StatusDock" Background="{DynamicResource Sidebar}" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="10,4">
             <DockPanel><TextBlock x:Name="LocalStatus" DockPanel.Dock="Right" Text="Local workspace" Style="{StaticResource MutedText}" Margin="8,0,0,0" VerticalAlignment="Center"/>
-                <Button x:Name="AiCancelButton" DockPanel.Dock="Right" Style="{StaticResource Ghost}" Content="Cancel AI" Click="CancelAiClick"
+                <Button x:Uid="MercuryFullOnly" x:Name="AiCancelButton" DockPanel.Dock="Right" Style="{StaticResource Ghost}" Content="Cancel AI" Click="CancelAiClick"
                         MinHeight="24" Padding="7,1" Visibility="Collapsed"/>
                 <TextBlock x:Name="StatusMessage" Text="Ready" Style="{StaticResource MutedText}" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite"/>
             </DockPanel>

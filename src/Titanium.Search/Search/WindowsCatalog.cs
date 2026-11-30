@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Windows.Interop;
 using System.Windows.Media;
@@ -16,19 +17,20 @@ internal static class WindowsCatalog
         try
         {
             shell = Create("Shell.Application");
-            folder = ((dynamic)shell).NameSpace("shell:AppsFolder");
+            folder = Call(shell, "NameSpace", "shell:AppsFolder");
             if (folder is null) return [];
-            items = ((dynamic)folder).Items();
-            var count = (int)((dynamic)items).Count;
+            items = Call(folder, "Items");
+            if (items is null) return [];
+            var count = (int)(Get(items, "Count") ?? 0);
             for (var i = 0; i < count; i++)
             {
                 object? item = null;
                 try
                 {
-                    item = ((dynamic)items).Item(i);
+                    item = Call(items, "Item", i);
                     if (item is null) continue;
-                    var name = (string)((dynamic)item).Name;
-                    var id = (string?)((dynamic)item).Path;
+                    var name = Get(item, "Name") as string;
+                    var id = Get(item, "Path") as string;
                     if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(id)) continue;
                     var detail = id.Contains('!') ? "Packaged application" : "Desktop application";
                     var keywords = IsAppleMusic(id) ? "music apple play audio" : "";
@@ -66,20 +68,19 @@ internal static class WindowsCatalog
         try
         {
             connection = Create("ADODB.Connection");
-            ((dynamic)connection).ConnectionTimeout = 2;
-            ((dynamic)connection).CommandTimeout = 2;
-            ((dynamic)connection).Open("Provider=Search.CollatorDSO;Extended Properties=\"Application=Windows\";");
+            Set(connection, "ConnectionTimeout", 2);
+            Set(connection, "CommandTimeout", 2);
+            Call(connection, "Open", "Provider=Search.CollatorDSO;Extended Properties=\"Application=Windows\";");
             var results = new List<SearchItem>();
             void Read(string restriction, int limit, string keywords)
             {
                 try
                 {
-                    rows = ((dynamic)connection).Execute($"SELECT TOP {limit} System.ItemPathDisplay, System.ItemNameDisplay, System.ItemType, System.Size, System.DateModified " +
+                    rows = Call(connection, "Execute", $"SELECT TOP {limit} System.ItemPathDisplay, System.ItemNameDisplay, System.ItemType, System.Size, System.DateModified " +
                         $"FROM SYSTEMINDEX WHERE {restriction} ORDER BY System.Search.Rank DESC");
-                    dynamic recordset = rows;
-                    if (recordset.EOF) return;
+                    if (rows is null || Get(rows, "EOF") is true) return;
                     // GetRows crosses COM once for the batch. Shell validates the selected path again on open.
-                    object[,] values = recordset.GetRows();
+                    if (Call(rows, "GetRows") is not object[,] values) return;
                     for (var row = 0; row < values.GetLength(1); row++)
                     {
                         token.ThrowIfCancellationRequested();
@@ -153,8 +154,8 @@ internal static class WindowsCatalog
                 object? shortcut = null;
                 try
                 {
-                    shortcut = ((dynamic)shell).CreateShortcut(link.FullName);
-                    var target = (string)((dynamic)shortcut).TargetPath;
+                    shortcut = Call(shell, "CreateShortcut", link.FullName);
+                    if (shortcut is null || Get(shortcut, "TargetPath") is not string target) continue;
                     if (Path.IsPathFullyQualified(target) && !target.StartsWith(@"\\") && File.Exists(target))
                         files.Add(FileItem(target, false));
                 }
@@ -230,6 +231,14 @@ internal static class WindowsCatalog
     }
 
     private static object Create(string id) => Activator.CreateInstance(Type.GetTypeFromProgID(id, throwOnError: true)!)!;
+    private const BindingFlags Dispatch = BindingFlags.DoNotWrapExceptions | BindingFlags.OptionalParamBinding;
+    private static object? Call(object target, string member, params object[] args) =>
+        target.GetType().InvokeMember(member, Dispatch | BindingFlags.InvokeMethod, null, target, args);
+    private static object? Get(object target, string member) =>
+        target.GetType().InvokeMember(member, Dispatch | BindingFlags.GetProperty, null, target, null);
+    private static void Set(object target, string member, object value) =>
+        target.GetType().InvokeMember(member, Dispatch | BindingFlags.SetProperty, null, target, [value]);
+
     private static void Release(object? value)
     {
         if (value is not null && Marshal.IsComObject(value)) Marshal.FinalReleaseComObject(value);

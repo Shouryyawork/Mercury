@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace Titanium.Intelligence;
 
-internal sealed record AssistantPreferences(QwenProfile DefaultProfile = QwenProfile.Fast, int ResidencySeconds = 90)
+internal sealed record AssistantPreferences(QwenProfile DefaultProfile = QwenProfile.Fast, int ResidencySeconds = 30)
 {
     private static string PathName => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "Foldwell", "mercury-core-settings.json");

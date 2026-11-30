@@ -70,7 +70,7 @@
     <Geometry x:Key="GridGlyph">M3,3 L8,3 8,8 3,8 Z M12,3 L17,3 17,8 12,8 Z M3,12 L8,12 8,17 3,17 Z M12,12 L17,12 17,17 12,17 Z</Geometry>
     <Geometry x:Key="ListGlyph">M3,5 L5,5 M8,5 L17,5 M3,10 L5,10 M8,10 L17,10 M3,15 L5,15 M8,15 L17,15</Geometry>
     <Geometry x:Key="GraphGlyph">M6,6 L14,8 M6,7 L9,14 M13,10 L10,14 M6,5 A2,2 0 1 1 2,5 A2,2 0 1 1 6,5 M18,8 A2,2 0 1 1 14,8 A2,2 0 1 1 18,8 M11,16 A2,2 0 1 1 7,16 A2,2 0 1 1 11,16</Geometry>
-    <Geometry x:Key="AiGlyph">M8,3 L9.5,7.5 14,9 9.5,10.5 8,15 6.5,10.5 2,9 6.5,7.5 Z M15.5,12 V18 M12.5,15 H18.5</Geometry>
+    <Geometry x:Uid="MercuryFullOnly" x:Key="AiGlyph">M8,3 L9.5,7.5 14,9 9.5,10.5 8,15 6.5,10.5 2,9 6.5,7.5 Z M15.5,12 V18 M12.5,15 H18.5</Geometry>
 
     <Style x:Key="MutedText" TargetType="TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource Muted}"/>

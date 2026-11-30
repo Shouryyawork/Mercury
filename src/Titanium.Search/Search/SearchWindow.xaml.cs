@@ -16,7 +16,9 @@ internal partial class SearchWindow : Window
     private readonly SearchProfile profile;
     private readonly Tools tools;
     private readonly Func<string> workspace;
+#if MERCURY_FULL
     private readonly Func<string> intelligenceWorkspace;
+#endif
     private readonly Func<bool> reduceMotion;
     private readonly SearchCatalog catalog = new();
     private readonly SemaphoreSlim catalogGate = new(1);
@@ -63,18 +65,25 @@ internal partial class SearchWindow : Window
     internal long ToggleTimestamp { get; private set; }
 
     internal SearchWindow(SearchProfile profile, Func<ToolRequest, Task<ToolResult>> openWorkspace,
-        Func<LauncherAction, Task<ToolResult>> control, Func<string> workspace, Func<bool> reduceMotion, Action hidden, bool qaScreen,
-        Func<string>? intelligenceWorkspace = null, Func<string, string, string, Task<string?>>? saveAssistantNote = null)
+        Func<LauncherAction, Task<ToolResult>> control, Func<string> workspace, Func<bool> reduceMotion, Action hidden, bool qaScreen
+#if MERCURY_FULL
+        , Func<string>? intelligenceWorkspace = null, Func<string, string, string, Task<string?>>? saveAssistantNote = null
+#endif
+        )
     {
         this.profile = profile;
         this.workspace = workspace;
+#if MERCURY_FULL
         this.intelligenceWorkspace = intelligenceWorkspace ?? workspace;
         this.saveAssistantNote = saveAssistantNote;
+#endif
         this.reduceMotion = reduceMotion;
         this.qaScreen = qaScreen;
         tools = new(openWorkspace, control, workspace, () => snapshot, profile);
         InitializeComponent();
+#if MERCURY_FULL
         Resources["AskGlyph"] = Geometry.Parse(MercuryMaterial.AskGlyph);
+#endif
         Resources["CloseGlyph"] = Geometry.Parse(MercuryMaterial.CloseGlyph);
         lens = new(Capsule, LiveGlass, ResultPanel, PanelGlass);
         InitializeModes();
@@ -135,8 +144,7 @@ internal partial class SearchWindow : Window
         hwnd = new WindowInteropHelper(this).EnsureHandle();
         if (qaScreen) HwndSource.FromHwnd(hwnd)?.AddHook(QaMessage);
         ApplyAppearance();
-        ResultPanel.Visibility = Visibility.Visible;
-        Navigation.Visibility = Visibility.Visible;
+        ResultPanel.Visibility = Navigation.Visibility = Visibility.Visible;
         Surface.Measure(new Size(Math.Max(1, Width - Surface.Margin.Left - Surface.Margin.Right), double.PositiveInfinity));
         Input.ApplyTemplate();
         IsPrepared = true;
@@ -149,24 +157,12 @@ internal partial class SearchWindow : Window
         warming = true;
         try
         {
-            if (!active && profile.Options.Translucent && !SystemParameters.HighContrast) lens.Prepare();
             var root = workspace();
             var options = profile.Options;
             if (snapshotRoot != root || snapshotOptions?.Services != options.Services || snapshotTime == 0 ||
                 Stopwatch.GetElapsedTime(snapshotTime) >= TimeSpan.FromSeconds(30))
             {
                 await RefreshCatalog(lifetime.Token);
-                if (!active && !lifetime.IsCancellationRequested)
-                {
-                    var now = DateTimeOffset.UtcNow;
-                    var frequent = await Task.Run(() => snapshot.Where(item => item.Action is OpenApplication)
-                        .OrderByDescending(item => profile.Frequency(item.Id, now)).Take(20).ToArray(), lifetime.Token);
-                    foreach (var item in frequent)
-                    {
-                        if (active || lifetime.IsCancellationRequested) break;
-                        await ReadIcons([new(new(item, 0, 0), null)], lifetime.Token);
-                    }
-                }
             }
         }
         catch (OperationCanceledException) { }
@@ -178,7 +174,9 @@ internal partial class SearchWindow : Window
         ToggleTimestamp = Stopwatch.GetTimestamp();
         lostFocus.Stop();
         if (active) { Dismiss(); return false; }
+#if MERCURY_FULL
         SuspendAssistant();
+#endif
         activationStarted = received == 0 ? ToggleTimestamp : received;
         coldOpen = cold;
         Prepare();
@@ -363,6 +361,9 @@ internal partial class SearchWindow : Window
         Hide();
         Topmost = false;
         lens.Dispose();
+        Results.ItemsSource = Apps.ItemsSource = null;
+        selectedApp = null;
+        SuggestionIcon.Source = null;
     }
 
     private void CancelWork()
@@ -636,7 +637,7 @@ internal partial class SearchWindow : Window
             }).ToArray(), token);
             foreach (var (id, image) in images)
             {
-                if (icons.Count >= 768) icons.Remove(icons.Keys.First());
+                if (icons.Count >= 128) icons.Remove(icons.Keys.First());
                 icons[id] = image;
             }
             SearchDiagnostics.CachedIcons = icons.Values.Count(image => image is not null);
@@ -770,11 +771,13 @@ internal partial class SearchWindow : Window
                 Results.SelectedIndex = (Results.SelectedIndex + delta + Results.Items.Count) % Results.Items.Count;
                 Results.ScrollIntoView(Results.SelectedItem);
                 break;
+#if MERCURY_FULL
             case Key.Enter when !executing && mode == SearchMode.Universal && Input.IsKeyboardFocused &&
                 Keyboard.Modifiers == ModifierKeys.Control:
                 e.Handled = true;
                 OpenAssistant(submit: true, Input.Text);
                 break;
+#endif
             case Key.Enter when !executing && (Input.IsKeyboardFocused || e.OriginalSource is ListBoxItem):
                 e.Handled = true;
                 Submit();
@@ -819,7 +822,8 @@ internal partial class SearchWindow : Window
         {
             if (item.Action is OpenSystemControls)
             {
-                ShowSystemControls();
+                Dismiss(immediate: true, restoreFocus: false);
+                new Foldwell.Views.SystemControlsWindow().ShowDialog();
                 return;
             }
             var result = await tools.Execute(item.Action);

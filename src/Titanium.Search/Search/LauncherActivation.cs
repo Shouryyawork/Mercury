@@ -38,6 +38,7 @@ internal sealed class LauncherActivation : IDisposable
     private readonly uint message;
     private readonly Action<Activation, long> invoke;
     private int activeHotkey;
+    private Shortcut? registeredShortcut;
 
     internal string HotkeyStatus { get; private set; } = "Unregistered";
     internal string CopilotStatus { get; private set; } = "Unpackaged";
@@ -50,17 +51,26 @@ internal sealed class LauncherActivation : IDisposable
         // Keep a hidden top-level HWND available to the Copilot fast path and RegisterHotKey.
         source = new HwndSource(new HwndSourceParameters(name) { WindowStyle = unchecked((int)0x80000000), ExtendedWindowStyle = 0x80 });
         source.AddHook(HandleMessage);
+#if MERCURY_COPILOT
         var chars = 0;
         if (suffix == "CurrentUser" && GetCurrentPackageFullName(ref chars, null) == 122)
         {
             CopilotStatus = RegisterCopilot(source.Handle) ? "Fast-path window registered · hardware unverified" :
                 "Packaged · URI activation only";
         }
+#else
+        CopilotStatus = "Universal keyboard preset";
+#endif
     }
 
     internal bool Register(string value)
     {
         if (Shortcut.Parse(value) is not { } keys) return false;
+        if (keys == registeredShortcut)
+        {
+            HotkeyStatus = value;
+            return true;
+        }
         // Register the replacement before releasing the old shortcut.
         var next = activeHotkey == Hotkey ? Hotkey + 1 : Hotkey;
         if (!RegisterHotKey(source.Handle, next, keys.Modifiers, keys.VirtualKey))
@@ -70,6 +80,7 @@ internal sealed class LauncherActivation : IDisposable
         }
         if (activeHotkey != 0) UnregisterHotKey(source.Handle, activeHotkey);
         activeHotkey = next;
+        registeredShortcut = keys;
         HotkeyStatus = value;
         return true;
     }

@@ -106,17 +106,13 @@ internal sealed class DesktopLens(FrameworkElement capsule, Image view, Framewor
             var start = Stopwatch.GetTimestamp();
             if (captured[0].Changed) surfaces[0].Draw(capsuleRegion, captured[0].Pixels!);
             if (!panelRegion.IsEmpty && captured[1].Changed) surfaces[1].Draw(panelRegion, captured[1].Pixels!);
-            if (!searchSurface)
+            if (captured[0].Changed || (!panelRegion.IsEmpty && captured[1].Changed))
             {
-                if (captured[0].Changed)
-                {
-                    stableFrames = 0;
-                    timer.Interval = TimeSpan.FromMilliseconds(30);
-                }
-                else if (++stableFrames == 15)
-                    timer.Interval = TimeSpan.FromMilliseconds(90);
-                return;
+                stableFrames = 0;
+                if (timer.Interval.TotalMilliseconds != 30) timer.Interval = TimeSpan.FromMilliseconds(30);
             }
+            else if (++stableFrames == 15) timer.Interval = TimeSpan.FromMilliseconds(90);
+            if (!searchSurface) return;
             frames++;
             var ms = captured.Sum(sample => sample.Milliseconds) + Stopwatch.GetElapsedTime(start).TotalMilliseconds;
             totalMs += ms;

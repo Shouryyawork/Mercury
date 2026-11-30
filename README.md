@@ -4,75 +4,69 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-Mercury combines intelligent Windows search with a local-first second brain. Find apps, files and settings with Mercury Search, then use the same workspace to organize notes and projects, transcribe recordings, and ask Qwen about your knowledge.
+Mercury is a local Windows workspace for Markdown notes, projects and recordings. Mercury Search finds apps, files, Windows settings and items from Windows Clipboard History. Search and Desktop launch separately, and Search stays resident for keyboard activation.
 
-## Mercury Search
+## Screenshots
 
-Use **F1** to search applications and Windows settings or **F2** to find files. Open **Ask Mercury** from Search to switch between Qwen Fast and Qwen Thinking and ask about your workspace. See the [Mercury Search guide](MERCURY-SEARCH.md).
+![Mercury Desktop showing a synthetic field guide note beside the workspace library](docs/screenshots/mercury-desktop-release.jpg)
 
-## Mercury Desktop
+![Mercury knowledge graph connecting synthetic field guide notes and projects](docs/screenshots/mercury-graph.png)
 
-![Mercury Desktop showing field guide notes in a synthetic workspace](docs/screenshots/mercury-desktop-release.jpg)
+Screenshots use a synthetic workspace.
 
-![Mercury knowledge graph linking synthetic field guide notes and projects](docs/screenshots/mercury-graph.png)
+## Editions and keyboard presets
 
-The screenshots use synthetic workspace data.
+| Download asset | Edition | Default activation |
+| --- | --- | --- |
+| `Mercury-Full-Copilot-Setup.msix` | Full · GPU AI | Copilot key, with Ctrl+Alt+Space available |
+| `Mercury-Full-Universal-Setup.msix` | Full · GPU AI | Ctrl+Alt+Space |
+| `Mercury-Lite-Copilot-Setup.msix` | Lite · No AI | Copilot key, with Ctrl+Alt+Space available |
+| `Mercury-Lite-Universal-Setup.msix` | Lite · No AI | Ctrl+Alt+Space |
 
-## What you can do
+Check [Mercury Releases](https://github.com/Shouryyawork/Mercury/releases) for published downloads. The four filenames above identify the edition builds. The stable asset URLs use the GitHub path `Shouryyawork/Mercury/releases/latest/download/<filename>` once these assets are attached to a published latest release.
 
-| Feature | What you can do |
-| --- | --- |
-| **Mercury Search** | Launch applications and find files and Windows settings. Ranking adapts to successful selections on your device. Clipboard history is opt-in. |
-| **Ask Mercury** | Use Qwen Fast for quick answers or Qwen Thinking for questions that benefit from more reasoning. Both modes run locally through Ollama. |
-| **Mercury Memory** | Retrieve relevant notes, projects and transcripts in Ask Mercury. Continue saved conversations alongside your workspace. |
-| **Offline transcription** | Record ideas and transcribe saved English speech locally with Parakeet after the initial model download. |
-| **Notes and projects** | Organize Markdown notes, projects and recordings. Wider windows show the library and editor side by side. |
-| **Mercury Canvas** | Arrange note content spatially on a canvas. |
-| **Knowledge graph** | Explore links between notes, projects and recordings. |
-| **Mercury Glass** | See a live backdrop through the glass surfaces in Mercury Search. |
+Both editions include Search, notes, projects, the existing link graph, recording, WAV playback and editing of saved transcripts. Lite omits Ask Mercury, model downloads, inference runtimes, transcription and semantic processing. Full includes those capabilities and the existing local knowledge, document and screen tools. See the [Search guide](MERCURY-SEARCH.md) and [Full edition AI guide](MERCURY-CORE.md).
 
-## Architecture
+## Requirements and installation
 
-Mercury Search and Mercury Desktop launch separately. Search handles everyday Windows queries independently of AI. Both apps connect to Mercury Core on demand through a current-user Windows named pipe. Core sends local inference requests to Ollama over loopback. Mercury stores notes as Markdown and keeps workspace data, search ranking signals and conversation history on the device. A separate local worker handles offline transcription.
+- Windows 11 x64, build 22000 or later. Lite uses standard Windows graphics and has no dedicated GPU, CUDA or model requirements.
+- Full needs a supported GPU and a local-only Ollama instance with the Qwen model for Ask Mercury. Existing Parakeet and Granite workers run on demand. Optional models and document-processing runtimes have their own downloads.
+- The MSIX includes the .NET Desktop Runtime. The Windows Visual C++ framework is required. The PowerShell installer fetches Microsoft's signed x64 framework when it is missing. Direct MSIX installation uses the framework already installed on the PC.
+- For a local draft, use the public signing certificate supplied with the package and verify its fingerprint against the release notes. Follow your device's certificate trust policy. Windows verifies package trust during installation.
 
-Use **F1** for Applications, **F2** for Files and **F3** for Clipboard within Mercury Search. On compatible Windows devices, the Copilot key can open Search after you select Mercury Search as the provider in Windows Settings. [Mercury Search guide](MERCURY-SEARCH.md) · [Mercury Core guide](MERCURY-CORE.md)
+Save and close Mercury Desktop. Run **Exit Mercury Search** from Search before upgrading. Double-click a signed MSIX for a first install or upgrade on a PC with the required framework. In PowerShell, from the source directory, run the matching command with the signed packages beside the shell's current directory or supply their full paths.
 
-## Installation
+```powershell
+.\scripts\Install-Mercury.ps1 -Package .\Mercury-Full-Copilot-Setup.msix
+.\scripts\Install-Mercury.ps1 -Package .\Mercury-Full-Universal-Setup.msix
+.\scripts\Install-Mercury.ps1 -Package .\Mercury-Lite-Copilot-Setup.msix
+.\scripts\Install-Mercury.ps1 -Package .\Mercury-Lite-Universal-Setup.msix
+```
 
-The [v3.1.0.12 release](https://github.com/Shouryyawork/Mercury/releases/tag/v3.1.0.12) provides a sideloadable installer for **Windows 11 x64** and its matching public signing certificate. The release notes include the SHA-256 checksum, signer fingerprint, certificate trust steps and Microsoft Visual C++ framework dependency.
+Run one command. The installer also accepts `-ExpectedSha256`. To switch to a variant with a lower MSIX revision, use the PowerShell installer. Release revisions 13–16 share the existing package family and app IDs and represent the four rows in order. Use a higher base revision for the next release. Workspace data, Full settings and downloaded models stay under their existing user-local paths. Use **Settings → Apps → Installed apps** for removal.
 
-## Local AI and offline transcription
+Launch **Mercury Search** or **Mercury Desktop** from Start. In a Copilot build, select Mercury Search as the key provider in Windows Settings on compatible hardware. In both presets, open **Mercury Search settings** to change the global shortcut. Use **Esc** to dismiss Search and **F1**, **F2** or **F3** to select Applications, Files or Clipboard.
 
-- **Ask Mercury** requires [Ollama for Windows](https://docs.ollama.com/windows) in local-only mode and the `qwen3.5:4b` model. The optional `qwen3-embedding:0.6b` model adds semantic retrieval.
-- **Offline transcription** uses Parakeet Unified English 0.6B. In Mercury Core, install the model once, then choose **Transcribe offline** on a recording.
-- **Structured document extraction** is optional and uses Docling.rs with its own local models.
+## Performance
 
-Initial model downloads require internet access. [Setup and model requirements](MERCURY-CORE.md)
+The local comparison uses the same Windows 11 laptop and synthetic workspace across the baseline and both editions. See the methodology, results and test limits in [TEST_RESULTS.md](TEST_RESULTS.md).
 
-## Build from source
+## Build and package
 
-Install Windows x64, the .NET 10 SDK compatible with `global.json`, and stable Rust with the MSVC build tools. Install the Windows SDK with FXC for the Search shader and with MakeAppx and SignTool for MSIX packaging. Use PowerShell from the source root.
+Install PowerShell 7, RTK, the .NET 10 SDK compatible with `global.json`, stable Rust with MSVC, and the Windows SDK with FXC, MakeAppx and SignTool. Run from the source root.
 
 ```powershell
 $sdkBin = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\fxc.exe" |
     Sort-Object { [version]$_.Directory.Parent.Name } -Descending |
     Select-Object -First 1 -ExpandProperty DirectoryName
 & (Join-Path $sdkBin 'fxc.exe') /nologo /T ps_3_0 /E main /Fo src/Titanium.Search/Search/GlassLens.ps src/Titanium.Search/Search/GlassLens.hlsl
-if ($LASTEXITCODE -ne 0) { throw 'Search shader compilation failed.' }
-dotnet build src/Foldwell/Foldwell.csproj -c Release
-dotnet run --project tests/Foldwell.Checks/Foldwell.Checks.csproj -c Release
+if ($LASTEXITCODE) { throw 'Search shader compilation failed.' }
+rtk dotnet build tests/Foldwell.Checks/Foldwell.Checks.csproj -c Release
+rtk bypass dotnet tests/Foldwell.Checks/bin/Release/net10.0-windows10.0.19041.0/Foldwell.Checks.dll
+.\scripts\Build-MercuryVariants.ps1 -MakeAppx (Join-Path $sdkBin 'makeappx.exe') -SignTool (Join-Path $sdkBin 'signtool.exe') -OutputDirectory .\artifacts\release
 ```
 
-For a local MSIX draft, install [RTK](https://github.com/rtk-ai/rtk) and pass the SDK tools' full paths. Use a fresh output directory for each build.
-
-```powershell
-$makeAppx = Join-Path $sdkBin 'makeappx.exe'
-$signTool = Join-Path $sdkBin 'signtool.exe'
-.\scripts\Build-StoreMsix.ps1 -MakeAppx $makeAppx -Draft -PackageRevision 12 -OutputDirectory .\artifacts\release
-.\scripts\Sign-LocalCopilotPackage.ps1 -SignTool $signTool -DraftPackage .\artifacts\release\Mercury-3.1.0.12-private-store-draft.msix
-```
-
-The packaging script uses a local code-signing certificate. Review the certificate requirements before installing a locally signed build.
+Use a fresh output directory. The GitHub Actions matrix builds and inspects all four unsigned packages. A maintainer can sign validated packages with the release signer and attach them to a tagged release. The local signing script signs drafts with the existing local certificate.
 
 ## Licensing
 

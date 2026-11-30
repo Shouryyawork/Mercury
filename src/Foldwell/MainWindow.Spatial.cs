@@ -194,7 +194,9 @@ public partial class MainWindow
         else if (synchronize) spatialBoard.UpdateItems(items);
         QueueCommittedNoteLayout();
         MarkNoteDirty();
+#if MERCURY_FULL
         if (contentChanged) QueueConceptHighlights();
+#endif
     }
 
     private SpatialItem? InsertSpatialItem(SpatialKind kind, string markdown, double width, double height, Point? location = null)
