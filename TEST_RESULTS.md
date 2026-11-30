@@ -53,3 +53,19 @@ The four signed local MSIX packages use the existing package family. Their manif
 The actual device upgraded in place from 3.1.0.12 to Full Copilot 3.1.0.13. Existing workspace and preference hashes matched before and after upgrade. The installed Notes app opened and closed an isolated workspace successfully. In the 5-second sample with both windows running, Search and Desktop totaled 214.42 MiB of private working set and 267.99 MiB of private commit. They recorded 359.37 ms of combined CPU time, 120 process read bytes and zero process write bytes during the sample. The pre-existing Ollama service remained separate. The GPU reported zero model VRAM after the test.
 
 Low-memory and integrated-only hardware, a live microphone recording, laptop battery life, a sustained multi-hour memory soak and a clean machine without the Microsoft VC framework require follow-up. The inference samples do not establish peak RAM across every worker. Short WPF process samples do not establish an application-wide CPU or power reduction. The PowerShell path auto-adds the framework when missing. Direct MSIX installation depends on Windows already having the framework.
+
+## v3.1.0.17 Windows setup verification
+
+A fresh Windows 11 Enterprise Evaluation x64 guest on build 26300.9457 used virtual graphics and inbox Windows tools. With no Mercury certificate enrolled, direct deployment of the original Lite Universal MSIX failed with `0x800B0109`. All four existing MSIX files passed publisher, signature, variant and SHA-256 verification on the signing machine. The setup-only release keeps those package bytes and Windows package revisions 13–16. A one-byte change to a test copy failed both SHA-256 comparison and Windows signature validation.
+
+| Clean guest operation | Result |
+| --- | --- |
+| First install from the extracted, checksum-matched ZIP | Passed. The default Lite Universal package installed after UAC and explicit certificate consent. Windows verified the original package signature after enrollment. |
+| Cancellation at UAC or at the certificate dialog | Passed for each. Mercury stayed unregistered and the certificate was absent. |
+| Certificate scope and policy | The physical certificate entry appeared in Local Computer Trusted People. The physical Current User store and Trusted Root remained free of the certificate. PowerShell scopes stayed undefined and Smart App Control remained in Evaluation mode. |
+| Application activation | Notes opened and saved a synthetic note. Ctrl+Alt+Space opened Search. |
+| Edition switch and direct MSIX upgrade | Setup switched from Lite Universal 3.1.0.16 to Lite Copilot 3.1.0.15 with Notes and resident Search running. Windows App Installer then upgraded to Lite Universal 3.1.0.16. The original test note reopened with the same title and text. |
+| PowerShell 5.1 and 7 | Both downloaded the exact candidate binary from the test fixture, verified its checksum, and started it on the signing machine. |
+| Framework verification | The exact launcher accepted the Microsoft-signed dependency. Windows deployed Lite Universal alongside the downloaded dependency and upgraded the framework from 14.0.30704.0 to 14.0.33321.0. Inbox App Installer protected the existing framework registration, so automatic acquisition with the framework entirely absent remains unverified. |
+
+The guest exercised default Smart App Control Evaluation. Smart App Control enforcement and custom enterprise application policies remain unverified. The self-signed distribution can face Windows reputation or policy blocks. The MSIX signatures have no timestamp and the publisher certificate expires November 24, 2028.
