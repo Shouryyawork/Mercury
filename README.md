@@ -8,7 +8,7 @@ Mercury is a local Windows workspace for Markdown notes, projects and recordings
 
 ## Download Mercury for Windows 11 x64
 
-| Signed MSIX | Edition | Default Search shortcut |
+| Direct MSIX for PCs that already trust Mercury | Edition | Default Search shortcut |
 | --- | --- | --- |
 | [Full Copilot](https://github.com/Shouryyawork/Mercury/releases/latest/download/Mercury-Full-Copilot-Setup.msix) | Full with local AI | Copilot key or Ctrl+Alt+Space |
 | [Full Universal](https://github.com/Shouryyawork/Mercury/releases/latest/download/Mercury-Full-Universal-Setup.msix) | Full with local AI | Ctrl+Alt+Space |
@@ -19,22 +19,26 @@ Mercury is a local Windows workspace for Markdown notes, projects and recordings
 
 ### Double-click setup
 
-Download [Mercury Setup ZIP](https://github.com/Shouryyawork/Mercury/releases/latest/download/Mercury-Setup.zip), extract all files, then double-click **Install-Mercury.cmd** and choose a variant. Setup downloads the selected MSIX and fetches Microsoft's signed x64 Visual C++ Desktop framework when needed. The MSIX already includes the .NET Desktop Runtime. Downloads are public and require no GitHub account.
+Download [Mercury Setup ZIP](https://github.com/Shouryyawork/Mercury/releases/latest/download/Mercury-Setup.zip), extract all files, then double-click **Mercury-Setup.exe**. Press Enter to choose Lite Universal, or select one of the other three variants. Setup downloads and verifies the selected MSIX and fetches Microsoft's signed x64 Visual C++ Desktop framework when needed. The MSIX includes the .NET Desktop Runtime. Downloads are public and require no GitHub account.
 
 ### PowerShell setup
 
-Run one line in PowerShell. All four commands use the latest release.
+Run the line for your edition in Windows PowerShell 5.1 or PowerShell 7. Each command gets the setup executable from release v3.1.0.17, checks its SHA-256, and starts it. Keep the terminal open for any prompts.
 
 ```powershell
-powershell.exe -NoProfile -Command "& ([scriptblock]::Create((Invoke-RestMethod 'https://github.com/Shouryyawork/Mercury/releases/latest/download/Install-MercuryRelease.ps1'))) -Variant Full-Copilot"
-powershell.exe -NoProfile -Command "& ([scriptblock]::Create((Invoke-RestMethod 'https://github.com/Shouryyawork/Mercury/releases/latest/download/Install-MercuryRelease.ps1'))) -Variant Full-Universal"
-powershell.exe -NoProfile -Command "& ([scriptblock]::Create((Invoke-RestMethod 'https://github.com/Shouryyawork/Mercury/releases/latest/download/Install-MercuryRelease.ps1'))) -Variant Lite-Copilot"
-powershell.exe -NoProfile -Command "& ([scriptblock]::Create((Invoke-RestMethod 'https://github.com/Shouryyawork/Mercury/releases/latest/download/Install-MercuryRelease.ps1'))) -Variant Lite-Universal"
+$p=Join-Path $env:TEMP ('Mercury-Setup-'+[guid]::NewGuid()+'.exe'); try { Invoke-WebRequest -UseBasicParsing 'https://github.com/Shouryyawork/Mercury/releases/download/v3.1.0.17/Mercury-Setup.exe' -OutFile $p -ErrorAction Stop; if([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-', '') -ne '338C69008457DBA6F69A6454541DB86C9F6149B4D29716DE9B0BF1844C49BB5B'){throw 'Mercury Setup checksum mismatch'}; & $p Full-Copilot } finally { Remove-Item -LiteralPath $p -ErrorAction SilentlyContinue }
+$p=Join-Path $env:TEMP ('Mercury-Setup-'+[guid]::NewGuid()+'.exe'); try { Invoke-WebRequest -UseBasicParsing 'https://github.com/Shouryyawork/Mercury/releases/download/v3.1.0.17/Mercury-Setup.exe' -OutFile $p -ErrorAction Stop; if([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-', '') -ne '338C69008457DBA6F69A6454541DB86C9F6149B4D29716DE9B0BF1844C49BB5B'){throw 'Mercury Setup checksum mismatch'}; & $p Full-Universal } finally { Remove-Item -LiteralPath $p -ErrorAction SilentlyContinue }
+$p=Join-Path $env:TEMP ('Mercury-Setup-'+[guid]::NewGuid()+'.exe'); try { Invoke-WebRequest -UseBasicParsing 'https://github.com/Shouryyawork/Mercury/releases/download/v3.1.0.17/Mercury-Setup.exe' -OutFile $p -ErrorAction Stop; if([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-', '') -ne '338C69008457DBA6F69A6454541DB86C9F6149B4D29716DE9B0BF1844C49BB5B'){throw 'Mercury Setup checksum mismatch'}; & $p Lite-Copilot } finally { Remove-Item -LiteralPath $p -ErrorAction SilentlyContinue }
+$p=Join-Path $env:TEMP ('Mercury-Setup-'+[guid]::NewGuid()+'.exe'); try { Invoke-WebRequest -UseBasicParsing 'https://github.com/Shouryyawork/Mercury/releases/download/v3.1.0.17/Mercury-Setup.exe' -OutFile $p -ErrorAction Stop; if([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-', '') -ne '338C69008457DBA6F69A6454541DB86C9F6149B4D29716DE9B0BF1844C49BB5B'){throw 'Mercury Setup checksum mismatch'}; & $p Lite-Universal } finally { Remove-Item -LiteralPath $p -ErrorAction SilentlyContinue }
 ```
 
 ### Publisher trust and upgrades
 
-Mercury 3.1.0.13 uses a self-signed publisher certificate. Setup checks the SHA-256 of the MSIX and certificate. On first install, it asks whether to add the public certificate to **Local Computer → Trusted People**. Windows then prompts for administrator approval. The MSIX is verified and installed for the signed-in user. [Public certificate](https://github.com/Shouryyawork/Mercury/releases/latest/download/Mercury-Local-Signing.cer) · [Checksums](https://github.com/Shouryyawork/Mercury/releases/latest/download/SHA256SUMS.txt)
+This GitHub release uses the self-signed publisher `CN=Foldwell Local Draft`. Setup verifies the package checksum, signature and publisher fingerprint before opening the enrollment dialogs. On a PC without the certificate, Windows requests administrator approval and Mercury asks for consent to add the certificate to **Local Computer → Trusted People**. This grants machine-wide trust for app packages signed by that certificate. Setup then requires Windows to validate the trusted signature and installs Mercury for the signed-in user. Declining either prompt cancels setup.
+
+Windows may display an unrecognized publisher or block the download or execution through SmartScreen, Smart App Control, or a managed policy. Ask your administrator if the PC blocks Mercury. [Microsoft guidance on signing and Smart App Control](https://learn.microsoft.com/en-us/windows/apps/develop/smart-app-control/code-signing-for-smart-app-control)
+
+To verify the certificate yourself, download `Mercury-Local-Signing.cer` and run `certutil.exe -hashfile .\Mercury-Local-Signing.cer SHA256` from its folder. Expect `DEEB64A6730E2F53AE162D12D3258DB10FCCFC6C58FDCF94A3B57EE774A343EB`, the fingerprint shown by setup. The certificate expires November 24, 2028. Release checksums also cover the setup executable, ZIP and all four MSIX files. [Public certificate](https://github.com/Shouryyawork/Mercury/releases/latest/download/Mercury-Local-Signing.cer) · [Checksums](https://github.com/Shouryyawork/Mercury/releases/latest/download/SHA256SUMS.txt)
 
 Save your notes and Search replies and finish any recording before continuing an upgrade. After you confirm, Setup asks Mercury Desktop to close through its normal save flow and stops resident Search after Desktop exits. If Desktop stays open, Setup cancels the upgrade. Variants share a Windows package identity, so installing or switching variants keeps the existing workspace and settings. Use Setup for variant switches, including switches to a lower MSIX revision.
 
@@ -69,7 +73,7 @@ rtk bypass dotnet tests/Foldwell.Checks/bin/Release/net10.0-windows10.0.19041.0/
 .\scripts\Build-MercuryVariants.ps1 -MakeAppx (Join-Path $sdkBin 'makeappx.exe') -SignTool (Join-Path $sdkBin 'signtool.exe') -OutputDirectory .\artifacts\release
 ```
 
-Use a fresh output directory. The GitHub Actions matrix builds and inspects unsigned packages. For a release, validate the signed local MSIX files and update the tagged download URL, package hashes, and highest MSIX version in `scripts/Install-MercuryRelease.ps1`. Update the pinned certificate SHA-256 when rotating the signer. Bundle that script with `scripts/Install-Mercury.cmd` as `Mercury-Setup.zip` and regenerate `SHA256SUMS.txt`. Keep the published asset names stable, set the new release as Latest and use a base package revision above the previous release's highest revision. Publish only the public `.cer` for signing trust. The certificate used for 3.1.0.13 expires on November 24, 2028.
+Use a fresh output directory. The GitHub Actions matrix builds and inspects unsigned packages. See the [Windows release guide](docs/windows-release.md) for setup asset generation, release validation, package versioning and a path to publicly trusted distribution.
 
 ## Licensing
 

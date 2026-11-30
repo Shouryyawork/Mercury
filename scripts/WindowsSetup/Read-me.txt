@@ -1,0 +1,16 @@
+Mercury Setup for Windows 11 x64
+
+Extract all files, then open Mercury-Setup.exe. Choose Lite Universal if
+you want Mercury without local AI or a dedicated Copilot key. Press
+Ctrl+Alt+Space to open Mercury Search after launching it from Start.
+
+On first install, setup verifies the MSIX and asks for administrator
+approval and consent before adding the self-signed Mercury certificate
+to Local Computer > Trusted People. Compare the fingerprint shown by
+setup with the certificate fingerprint in the GitHub release notes.
+
+Windows may warn about or block this self-signed download. If your PC
+blocks it, ask the administrator whether the publisher is permitted.
+
+Releases, fingerprints, checksums, and support:
+https://github.com/Shouryyawork/Mercury/releases
