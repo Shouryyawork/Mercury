@@ -69,7 +69,7 @@ rtk bypass dotnet tests/Foldwell.Checks/bin/Release/net10.0-windows10.0.19041.0/
 .\scripts\Build-MercuryVariants.ps1 -MakeAppx (Join-Path $sdkBin 'makeappx.exe') -SignTool (Join-Path $sdkBin 'signtool.exe') -OutputDirectory .\artifacts\release
 ```
 
-Use a fresh output directory. The GitHub Actions matrix builds and inspects unsigned packages. For a release, validate the signed local MSIX files, update the tag and package hashes in `scripts/Install-MercuryRelease.ps1`, and bundle that script with `scripts/Install-Mercury.cmd` as `Mercury-Setup.zip`. Keep the published asset names stable, set the new release as Latest and use a package revision above the previous release's highest revision. Publish only the public `.cer` for signing trust. The certificate used for 3.1.0.13 expires on November 24, 2028.
+Use a fresh output directory. The GitHub Actions matrix builds and inspects unsigned packages. For a release, validate the signed local MSIX files and update the tagged download URL, package hashes, and highest MSIX version in `scripts/Install-MercuryRelease.ps1`. Update the pinned certificate SHA-256 when rotating the signer. Bundle that script with `scripts/Install-Mercury.cmd` as `Mercury-Setup.zip` and regenerate `SHA256SUMS.txt`. Keep the published asset names stable, set the new release as Latest and use a base package revision above the previous release's highest revision. Publish only the public `.cer` for signing trust. The certificate used for 3.1.0.13 expires on November 24, 2028.
 
 ## Licensing
 
